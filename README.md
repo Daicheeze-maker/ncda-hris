@@ -16,8 +16,8 @@ To sign in, use any sample account listed on the login page. The password for ev
 
 | Requirement | Where |
 |---|---|
-| Git repository | This repository: project files, documentation, and the prompt log |
-| Published link | GitHub Pages (Settings › Pages). Every push to `main` rebuilds and publishes it through `.github/workflows/deploy.yml` |
+| Git repository | https://github.com/Daicheeze-maker/ncda-hris |
+| Published link | https://daicheeze-maker.github.io/ncda-hris/ (GitHub Pages; every push to `main` rebuilds it through `.github/workflows/deploy.yml`) |
 | Design handoff | [`docs/DESIGN_HANDOFF.md`](docs/DESIGN_HANDOFF.md): tokens, logo, components, screens, states, motion, accessibility, edge cases |
 | Prompts used | [`docs/PROMPT_LOG.md`](docs/PROMPT_LOG.md): every prompt typed to Claude Code while building the prototype, in order |
 | Logo source | [Figma: NCDA HRIS Logo and Icon](https://www.figma.com/design/NkEDVy3AVQp1EHA8zjaIpK) |
