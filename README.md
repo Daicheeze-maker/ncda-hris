@@ -41,10 +41,10 @@ The thesis is the source of truth: Chapter 4 (Tables 10, 11, 15), the Challenge-
 | FR 1.3 Line leader confirms or corrects output | Team › Confirm output (bulk confirm; corrections need a reason and keep the original figure) |
 | FR 2.1 Self-rating 1–5 on Q/E/T, shown with the recorded output and the rubric | My IPCR |
 | FR 2.2 Review with a recorded reason; team view | IPCR reviews › review page. A reason is required for every changed score. The self-rating is never overwritten |
-| FR 2.3 Plus points for added roles | Team › Plus points. Listed on the IPCR; not added to the score automatically |
+| FR 2.3 Added roles | No plus points (office head, 25 Nov 2026): a new task is added to the employee's targets and rated like any other output (Targets › Add target) |
 | FR 3.1 Computed semestral average | `src/lib/rating.ts` (average of Q/E/T per output, then the average of outputs) |
 | FR 3.2 Fill in the CSC IPCR form | IPCR page › Print (print layout) |
-| FR 3.3 Compile the OPCR from the IPCRs | Office › OPCR (each IPCR output is linked to a program; weights 50/30/20); team results by line |
+| FR 3.3 OPCR | Office › OPCR: the office head rates each program, project, or activity directly against its success indicators; linked IPCR outputs are shown for reference; weights 50/30/20 |
 | FR 3.4 Send for approval and lock after approval | Rater › Send for approval; Office head › Approvals › Approve and lock / Return |
 | C5 Approved IPCRs printed and submitted to the City HRMO | Approvals › Approved › Print (one per page, with signature lines) and Mark submitted to HRMO |
 | FR 4.1 Summary of ratings, print or export for the City HRMO | Office › Summary of ratings › Print / Export CSV |
@@ -79,14 +79,23 @@ The office head can approve and lock an IPCR, or return it for correction with r
 
 Each worker logs daily output and the line leader confirms or corrects it (C7, group, 20 Nov 2026).
 
-The OPCR is computed from the IPCRs (C8, group, 20 Nov 2026). Each program is the average of its linked IPCR outputs, and the overall rating weights core, support and administration 50/30/20.
+**Office head's answers (Google Form, 25 Nov 2026)**, applied to the prototype:
+- Retraining after a low rating is arranged by the office head, who prepares a Training Needs Assessment; the City HRMO keeps the record in the employee's 201 file (C6).
+- The city IT unit can export the employee list from the PIS (employee number, name, position, section, employment status) after the Data Privacy Officer approves; encoding it by hand also needs approval; the City HRMO updates the list (C9).
+- Lowest average for each rating: Outstanding 5, Very Satisfactory 4, Satisfactory 3, Unsatisfactory 2, Poor 1.
+- The office has 12 pit stops. Eight names are known; the other four are placeholders.
+- The office head sets the targets of the finance, HR, and revenue collection staff.
+- No plus points: new tasks are added and rated.
+- No team rating: only individual ratings. The team-average panel was removed.
+- The OPCR matrix is applied to each program, project, or activity, linked to the office's targets and mandate; it is not computed from the IPCRs. This replaces the group's earlier answer to C8.
+- The office will provide a blank IPCR form so the printout can match it.
 
 **Still to be confirmed with the office.** The app labels these where they appear:
 
-- The exact OPCR formula against the office's form.
-- How the slaughter master's rating comes from the team's.
-- The adjectival ranges. The common SPMS ranges are used; the administrator can edit them.
-- The exact pit stops.
+- How an average between two levels (for example 4.6) is converted to an adjectival rating.
+- Whether the 50/30/20 weights are applied to the OPCR category averages.
+- The names of four of the 12 pit stops.
+- The layout of the office's own IPCR form.
 
 ## Design: green and yellow, Laws of UX and Laws of UI
 

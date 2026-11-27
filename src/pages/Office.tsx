@@ -3,12 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { Download, Lock, Pencil, Plus, Printer, Search, Shuffle } from 'lucide-react';
 import { useDB } from '../services/store';
 import { useMe } from '../lib/session';
-import { canSetTargetFor, changeStation, decideIpcr, markSubmittedToHrmo, saveTarget } from '../services/api';
-import type { Descriptors, Dim, Employee, IpcrStatus, OpcrCategory, Target } from '../lib/types';
+import { canSetTargetFor, changeStation, decideIpcr, markSubmittedToHrmo, rateProgram, saveTarget } from '../services/api';
+import type { Descriptors, Dim, Employee, IpcrStatus, OpcrCategory, OpcrProgram, QET, Target } from '../lib/types';
 import { CATEGORY_LABEL, DIM_LABEL } from '../lib/types';
 import { today, currentPeriod, empById, flagsFor, fmtDate, fmtDateTime, ipcrOf, nameOf, ratingOf, sectionName, stopName } from '../lib/selectors';
-import { avg, band, differs, finalQET, fmt, lineAverage, opcrOverall } from '../lib/rating';
-import { useMounted, Badge, Button, ConfirmDialog, DataTable, Dialog, EmptyState, Field, FilterBar, Input, IpcrBadge, Notice, PageHeader, Panel, RatingBadge, Select, Stat, StatRow, Tabs, useAction, type Column } from '../components/ui';
+import { avg, band, differs, fmt, lineAverage, opcrOverall } from '../lib/rating';
+import { useMounted, Badge, Button, ConfirmDialog, DataTable, Dialog, EmptyState, Field, FilterBar, Input, IpcrBadge, Notice, PageHeader, Panel, RatingBadge, ScoreInput, Select, Stat, StatRow, Tabs, Textarea, useAction, type Column } from '../components/ui';
 
 // ---- approvals (FR 3.4) ----------------------------------------------------------------------------
 export function Approvals() {
@@ -181,59 +181,67 @@ function TargetDialog({ initial, isNew, employees, onClose, onSave }: { initial:
   );
 }
 
-// ---- OPCR compilation (FR 3.3) -------------------------------------------------------------------------
+// ---- OPCR matrix (FR 3.3, as answered by the office head on 25 Nov 2026) -----------------------------------
+// Each program, project, or activity (PPA) is rated directly against its success indicators and the office's
+// targets and mandate; it is not computed from the IPCRs. Linked IPCR outputs are shown for reference only.
+const DIMS3: Dim[] = ['q', 'e', 't'];
 export function Opcr() {
   const db = useDB();
+  const run = useAction();
   const p = currentPeriod(db);
-  const [approvedOnly, setApprovedOnly] = useState(true);
-  const data = useMemo(() => {
-    const programs = db.programs.filter((x) => x.periodId === p.id);
-    const lineRating = (t: Target) => {
-      const i = ipcrOf(db, t.employeeId, p.id);
-      if (!i || i.status === 'Draft' || i.status === 'Returned' || (approvedOnly && i.status !== 'Approved')) return null;
-      const l = i.lines.find((x) => x.targetId === t.id);
-      return l ? lineAverage(finalQET(l), t.dims) : null;
-    };
-    const progs = programs.map((pr) => {
-      const ts = db.targets.filter((t) => t.opcrProgramId === pr.id);
-      const rs = ts.map(lineRating).filter((x): x is number => x != null);
-      return { pr, outputs: ts.length, rated: rs.length, avg: avg(rs) };
-    });
-    const cats = (['core', 'support', 'admin'] as OpcrCategory[]).map((c) => {
-      const ps = progs.filter((x) => x.pr.category === c);
-      return { c, avg: avg(ps.map((x) => x.avg).filter((x): x is number => x != null)), weight: db.settings.opcrWeights[c], ps };
-    });
-    const overall = opcrOverall(Object.fromEntries(cats.map((x) => [x.c, x.avg])), db.settings);
-    const unlinked = db.targets.filter((t) => t.periodId === p.id && !t.opcrProgramId).length;
-    return { cats, overall, unlinked, rated: progs.reduce((s, x) => s + x.rated, 0), outputs: progs.reduce((s, x) => s + x.outputs, 0) };
-  }, [db, p, approvedOnly]);
-  const b = band(data.overall, db.settings.bands);
+  const [edit, setEdit] = useState<OpcrProgram | null>(null);
+  const [actual, setActual] = useState('');
+  const [rating, setRating] = useState<QET>({});
+  const programs = db.programs.filter((x) => x.periodId === p.id);
+  const progAvg = (pr: OpcrProgram) => lineAverage(pr.rating ?? null, DIMS3);
+  const cats = (['core', 'support', 'admin'] as OpcrCategory[]).map((c) => {
+    const ps = programs.filter((x) => x.category === c);
+    return { c, ps, weight: db.settings.opcrWeights[c], avg: avg(ps.map(progAvg).filter((x): x is number => x != null)) };
+  });
+  const rated = programs.filter((x) => progAvg(x) != null).length;
+  const partial = rated < programs.length;
+  const overall = opcrOverall(Object.fromEntries(cats.map((x) => [x.c, x.avg])), db.settings);
+  const b = band(overall, db.settings.bands);
+  const open = (pr: OpcrProgram) => { setEdit(pr); setActual(pr.actual ?? ''); setRating({ ...(pr.rating ?? {}) }); };
   return (
     <>
-      <PageHeader title="OPCR" description={`Office Performance Commitment and Review, ${p.label}, compiled from the IPCR outputs linked to each program. Weights: core ${db.settings.opcrWeights.core}%, support ${db.settings.opcrWeights.support}%, administration ${db.settings.opcrWeights.admin}%.`}
+      <PageHeader title="OPCR" description={`Office Performance Commitment and Review, ${p.label}. Rate each program, project, or activity against its success indicators. Weights: core ${db.settings.opcrWeights.core}%, support ${db.settings.opcrWeights.support}%, administration ${db.settings.opcrWeights.admin}%.`}
         crumbs={[{ label: 'Office' }, { label: 'OPCR' }]} actions={<Button icon={<Printer size={16} />} onClick={() => window.print()} className="no-print">Print</Button>} />
-      <div className="print-only mb-4 text-center"><div className="font-semibold">OFFICE PERFORMANCE COMMITMENT AND REVIEW (OPCR)</div><div className="text-sm">Naga City District Abattoir · {p.label} · compiled from sample data</div></div>
+      <div className="print-only mb-4 text-center"><div className="font-semibold">OFFICE PERFORMANCE COMMITMENT AND REVIEW (OPCR)</div><div className="text-sm">Naga City District Abattoir · {p.label} · sample data</div></div>
       <div className="flex flex-col gap-5">
-        {data.unlinked > 0 && <Notice tone="warn" title={`${data.unlinked} IPCR output${data.unlinked > 1 ? 's are' : ' is'} not linked to an OPCR program`}>They are left out of the OPCR until linked on the Targets page.</Notice>}
         <StatRow>
-          <Stat label={data.rated < data.outputs ? 'Overall rating (partial)' : 'Overall rating'} value={fmt(data.overall)} tone={data.rated < data.outputs ? 'warn' : undefined} note={!b ? 'No rated outputs yet' : data.rated < data.outputs ? `${b.label} on ${data.rated} of ${data.outputs} outputs; not final` : b.label} />
-          <Stat label="Outputs linked" value={data.outputs} note="IPCR outputs in this period" />
-          <Stat label="Outputs rated" value={data.rated} note={approvedOnly ? 'From approved IPCRs' : 'From reviewed and approved IPCRs'} />
+          <Stat label={partial ? 'Overall rating (partial)' : 'Overall rating'} value={fmt(overall)} tone={partial && rated ? 'warn' : undefined} note={!b ? 'No program rated yet' : partial ? `${b.label} on ${rated} of ${programs.length} programs; not final` : b.label} />
+          <Stat label="Programs rated" value={rated} note={`of ${programs.length} programs, projects, and activities`} />
+          <Stat label="Linked IPCR outputs" value={db.targets.filter((t) => t.periodId === p.id && t.opcrProgramId).length} note="For reference only" />
           <Stat label="Due to the City HRMO" value={`${db.settings.hrmoDeadlineDays} days`} note={`after ${fmtDate(p.end)}`} />
         </StatRow>
-        <label className="no-print flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-brand-700" checked={!approvedOnly} onChange={(e) => setApprovedOnly(!e.target.checked)} /> Include IPCRs that are reviewed but not yet approved (preview only)</label>
-        {data.cats.map(({ c, avg: a, weight, ps }) => (
+        {cats.map(({ c, ps, weight, avg: a }) => (
           <Panel key={c} title={<>{CATEGORY_LABEL[c]} <span className="font-normal text-ink-mute">· weight {weight}% · average <span className="num">{fmt(a)}</span></span></>} pad={false}>
-            <DataTable rows={ps} rowKey={(x) => x.pr.id} mobileTitle={(x) => x.pr.name} columns={[
-              { key: 'n', header: 'Program, project, or activity', cell: (x) => <div><div className="font-medium">{x.pr.name}</div><div className="text-[12.5px] text-ink-mute">{x.pr.successIndicator}</div></div>, hideOnMobile: true },
-              { key: 'o', header: 'IPCR outputs', cell: (x) => <span className="num">{x.outputs}</span>, className: 'text-right' },
-              { key: 'r', header: 'Rated', cell: (x) => <span className="num">{x.rated}</span>, className: 'text-right' },
-              { key: 'a', header: 'Average rating', cell: (x) => { const bb = band(x.avg, db.settings.bands); return x.avg == null ? <span className="text-ink-mute">Not yet rated</span> : <span className="flex items-center gap-2"><span className="num">{fmt(x.avg)}</span><RatingBadge label={bb?.label} score={bb?.score} /></span>; } },
+            <DataTable rows={ps} rowKey={(x) => x.id} mobileTitle={(x) => x.name} columns={[
+              { key: 'n', header: 'Program, project, or activity', cell: (x) => <div><div className="font-medium">{x.name}</div><div className="text-[12.5px] text-ink-mute">{x.successIndicator}</div></div>, hideOnMobile: true },
+              { key: 'ac', header: 'Actual accomplishment', cell: (x) => <span className="text-[13px] text-ink-soft">{x.actual || '—'}</span> },
+              { key: 'q', header: <span className="whitespace-nowrap">Q · E · T</span>, className: 'whitespace-nowrap', cell: (x) => x.rating ? <span className="num">{x.rating.q} · {x.rating.e} · {x.rating.t}</span> : <span className="text-ink-mute">—</span> },
+              { key: 'a', header: 'Rating', cell: (x) => { const v = progAvg(x); const bb = band(v, db.settings.bands); return v == null ? <span className="text-ink-mute">Not yet rated</span> : <span className="flex items-center gap-2"><span className="num">{fmt(v)}</span><RatingBadge label={bb?.label} score={bb?.score} /></span>; } },
+              { key: 'o', header: 'IPCR outputs', cell: (x) => <span className="num">{db.targets.filter((t) => t.opcrProgramId === x.id).length}</span>, className: 'text-right', hideOnMobile: true },
+              { key: 'r', header: <span className="sr-only">Rate</span>, className: 'no-print text-right', cell: (x) => <Button size="sm" kind={x.rating ? 'ghost' : 'secondary'} icon={<Pencil size={14} />} onClick={(e) => { e.stopPropagation(); open(x); }}>{x.rating ? 'Edit' : 'Rate'}</Button> },
             ]} />
           </Panel>
         ))}
-        <p className="text-[12.5px] text-ink-mute">Each program's rating is the average of the final ratings of its linked IPCR outputs; the overall rating is the weighted average of the category averages. The OPCR is computed from the IPCRs (C8); check the formula against the office's OPCR form.</p>
+        <p className="text-[12.5px] text-ink-mute">The office rates each program directly against its success indicators and the office's targets and mandate; it is not computed from the IPCRs (office head, 25 Nov 2026). The linked IPCR outputs are shown only as reference. The overall rating applies the OPCR weights (50/30/20) to the category averages; the office has not yet confirmed this step.</p>
       </div>
+      <Dialog open={!!edit} onClose={() => setEdit(null)} title={`Rate · ${edit?.name ?? ''}`}
+        footer={<><Button onClick={() => setEdit(null)}>Cancel</Button><Button kind="primary" disabled={!actual.trim() || DIMS3.some((d) => !rating[d])} onClick={() => edit && run(() => rateProgram(edit.id, actual, rating), 'OPCR rating saved.') && setEdit(null)}>Save rating</Button></>}>
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-ink-soft">Success indicator: {edit?.successIndicator}</p>
+          <Field label="Actual accomplishment" htmlFor="opa" required><Textarea id="opa" value={actual} onChange={(e) => setActual(e.target.value)} placeholder="What the office accomplished for this program in the period" /></Field>
+          {DIMS3.map((d) => (
+            <div key={d} className="flex flex-wrap items-center justify-between gap-3">
+              <span className="w-24 text-[13px] font-medium">{DIM_LABEL[d]}</span>
+              <ScoreInput label={`${DIM_LABEL[d]} rating`} value={rating[d]} onChange={(v) => setRating((r) => ({ ...r, [d]: v }))} />
+            </div>
+          ))}
+        </div>
+      </Dialog>
     </>
   );
 }
@@ -303,14 +311,14 @@ export function Reports() {
               { key: 'fl', header: 'Flags', cell: (x) => x.flags.length ? <div className="flex flex-col items-start gap-1">{x.flags.map((f) => <Badge key={f.kind} tone={f.kind === 'outstanding' ? 'ok' : 'bad'}>{f.text}</Badge>)}</div> : <span className="text-ink-mute">—</span> },
             ]} />
         </Panel>
-        <p className="text-[12.5px] text-ink-mute">Ratings that are not yet approved are provisional. Two successive Unsatisfactory or Poor ratings can lead to separation despite retraining; who records the retraining is still to be confirmed (open point C6).</p>
+        <p className="text-[12.5px] text-ink-mute">Ratings that are not yet approved are provisional. Two successive Unsatisfactory or Poor ratings can lead to separation despite retraining. For a low rating, the office head arranges the retraining and prepares a Training Needs Assessment; the City HRMO keeps the record in the employee's 201 file (office head, 25 Nov 2026).</p>
       </div>
     </>
   );
 }
 
 // ---- record of changes (NFR Security) --------------------------------------------------------------------------
-const RATING_ACTIONS = /rating|IPCR|target|output|plus points|station|period|settings/i;
+const RATING_ACTIONS = /rating|IPCR|OPCR|target|output|station|period|settings/i;
 export function AuditLog({ scope }: { scope: 'ratings' | 'all' }) {
   const db = useDB();
   const me = useMe();

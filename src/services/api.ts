@@ -153,27 +153,6 @@ export function changeStation(targetId: string, pitStopId: string, from: string)
   });
 }
 
-// ---- plus points (FR 2.3) -----------------------------------------------------------------
-export function addPlusPoint(p: { employeeId: string; addedRole: string; description: string; dates: string }) {
-  commit((db) => {
-    const me = actor(db);
-    const emp = db.employees.find((e) => e.id === p.employeeId);
-    if (!emp || !(isRaterOf(me, emp) || me.role === 'office_head')) deny('You can record plus points only for your own team.');
-    if (!p.addedRole.trim() || !p.description.trim() || !p.dates.trim()) deny('Complete all fields.');
-    db.plusPoints.push({ id: uid('P'), employeeId: emp!.id, periodId: db.settings.currentPeriodId, addedRole: p.addedRole.trim(), description: p.description.trim(), dates: p.dates.trim(), recordedBy: me.id, recordedAt: now() });
-    audit(db, 'Recorded plus points', emp!.name, `${p.addedRole}: ${p.description}`);
-  });
-}
-export function removePlusPoint(id: string) {
-  commit((db) => {
-    const me = actor(db);
-    const p = db.plusPoints.find((x) => x.id === id);
-    if (!p || (p.recordedBy !== me.id && me.role !== 'office_head')) deny();
-    db.plusPoints = db.plusPoints.filter((x) => x.id !== id);
-    audit(db, 'Removed plus points', p!.employeeId, p!.addedRole);
-  });
-}
-
 // ---- IPCR workflow (FR 2.1, 2.2, 3.1, 3.4) -------------------------------------------------------
 const editableBySelf = (i: Ipcr) => i.status === 'Draft' || i.status === 'Returned';
 
@@ -258,6 +237,21 @@ export function markSubmittedToHrmo(ids: string[]) {
       if (!i!.hrmoSubmittedAt) { i!.hrmoSubmittedAt = now(); i!.history.push({ at: now(), by: me.id, action: 'Printed copy submitted to the City HRMO', remarks: null }); n++; }
     }
     audit(db, 'Submitted IPCRs to the City HRMO', 'IPCR', `${n} printed IPCR${n === 1 ? '' : 's'}`);
+  });
+}
+
+/** The office head rates each OPCR program directly against its success indicators (office head, 25 Nov 2026). */
+export function rateProgram(id: string, actual: string, rating: QET) {
+  commit((db) => {
+    const me = actor(db);
+    if (me.role !== 'office_head') deny('Only the office head rates the OPCR.');
+    const pr = db.programs.find((x) => x.id === id);
+    if (!pr) deny('This program no longer exists.');
+    if ((['q', 'e', 't'] as Dim[]).some((d) => !rating[d])) deny('Give a rating on quality, efficiency, and timeliness.');
+    if (!actual.trim()) deny('Enter the actual accomplishment.');
+    const before = pr!.rating ? `Q${pr!.rating.q} E${pr!.rating.e} T${pr!.rating.t} → ` : '';
+    pr!.actual = actual.trim(); pr!.rating = rating; pr!.ratedAt = now();
+    audit(db, 'Rated OPCR program', pr!.name, `${before}Q${rating.q} E${rating.e} T${rating.t}`);
   });
 }
 

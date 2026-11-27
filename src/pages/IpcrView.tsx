@@ -9,7 +9,7 @@ import { DIM_LABEL } from '../lib/types';
 import { empById, logsOf, ratingOf } from '../lib/selectors';
 import { differs, fmt, lineAverage, quantityLevel } from '../lib/rating';
 import { Badge, Button, ConfirmDialog, Dialog, Field, Notice, PageHeader, Panel, RatingBadge, ScoreInput, Textarea, useAction } from '../components/ui';
-import { IpcrHeader, IpcrHistory, IpcrLines, IpcrSteps, PlusPointList, QetCell, RemarksBlock, Rubric, TargetSummary } from '../components/IpcrParts';
+import { IpcrHeader, IpcrHistory, IpcrLines, IpcrSteps, QetCell, RemarksBlock, Rubric, TargetSummary } from '../components/IpcrParts';
 import { Unauthorized, NotFound } from './Misc';
 
 export function IpcrView() {
@@ -96,7 +96,6 @@ export function IpcrView() {
                 </Panel>
               );
             })}
-            <PlusPointList db={db} employeeId={emp.id} periodId={p.id} />
             <Panel>
               <Field label="Remarks to the employee and the approving officer" htmlFor="rr"><Textarea id="rr" value={raterRemarks} onChange={(e) => setRaterRemarks(e.target.value)} placeholder="Strengths, areas to improve, coaching given" /></Field>
               <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
@@ -118,7 +117,7 @@ export function IpcrView() {
               </Panel>
             )}
             <div className="grid gap-5 lg:grid-cols-2">
-              <div className="flex flex-col gap-5"><RemarksBlock ipcr={ipcr} /><PlusPointList db={db} employeeId={emp.id} periodId={p.id} /></div>
+              <div className="flex flex-col gap-5"><RemarksBlock ipcr={ipcr} /></div>
               <IpcrHistory db={db} ipcr={ipcr} />
             </div>
           </>

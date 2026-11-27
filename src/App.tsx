@@ -12,7 +12,7 @@ import { LogOutput, MyOutput } from './pages/MyOutput';
 import { MyTargets } from './pages/MyTargets';
 import { MyIpcr } from './pages/MyIpcr';
 import { IpcrView } from './pages/IpcrView';
-import { TeamOverview, TeamOutput, TeamReviews, PlusPoints } from './pages/Team';
+import { TeamOverview, TeamOutput, TeamReviews } from './pages/Team';
 import { Approvals, Targets, Opcr, Reports, AuditLog } from './pages/Office';
 import { AdminEmployees, AdminAccounts, AdminStructure, AdminPeriods } from './pages/Admin';
 import { Profile, Unauthorized, NotFound } from './pages/Misc';
@@ -50,7 +50,6 @@ export function App() {
             <Route path="team" element={<Guard rule={hasTeam}><TeamOverview /></Guard>} />
             <Route path="team/output" element={<Guard rule={hasTeam}><TeamOutput /></Guard>} />
             <Route path="team/reviews" element={<Guard rule={hasTeam}><TeamReviews /></Guard>} />
-            <Route path="team/plus-points" element={<Guard rule={hasTeam}><PlusPoints /></Guard>} />
             <Route path="approvals" element={<Guard rule={isRole('office_head')}><Approvals /></Guard>} />
             <Route path="targets" element={<Guard rule={(me, db) => me.role === 'office_head' || hasTeam(me, db)}><Targets /></Guard>} />
             <Route path="print/ipcrs" element={<Guard rule={isRole('office_head')}><PrintIpcrs /></Guard>} />

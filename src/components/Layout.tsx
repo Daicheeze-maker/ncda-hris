@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3, Building2, CalendarRange, CheckSquare, ClipboardCheck, ClipboardList, FileCheck2, FileText, Gauge, History,
-  LogOut, Menu, PenLine, Settings2, ShieldCheck, Star, Target as TargetIcon, User, Users, X, ChevronDown,
+  LogOut, Menu, PenLine, Settings2, ShieldCheck, Target as TargetIcon, User, Users, X, ChevronDown,
 } from 'lucide-react';
 import { useDB } from '../services/store';
 import { useMe, useSession } from '../lib/session';
@@ -48,7 +48,6 @@ export function navFor(db: DB, me: Employee): Group[] {
       ...(hasCounted ? [{ to: '/team/output', label: 'Confirm output', icon: <CheckSquare size={17} />, count: pendingLogs || undefined }] : []),
       { to: '/team/reviews', label: 'IPCR reviews', icon: <ClipboardCheck size={17} />, count: pendingReviews || undefined },
       ...(me.role !== 'office_head' ? [{ to: '/targets', label: 'Targets', icon: <TargetIcon size={17} />, count: db.targets.filter((t) => ids.has(t.employeeId) && t.periodId === p.id && !t.confirmedAt && !t.to).length || undefined }] : []),
-      { to: '/team/plus-points', label: 'Plus points', icon: <Star size={17} /> },
     ] });
   }
   if (me.role === 'office_head') {

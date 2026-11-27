@@ -26,7 +26,7 @@ export function PrintIpcrs() {
         <PageHeader title="Print approved IPCRs" description={`${list.length} approved IPCR${list.length === 1 ? '' : 's'} for ${period.label}, one per page. Have them signed, submit them to the City HRMO, then record the submission on the Approvals page.`}
           crumbs={[{ label: 'Approvals', to: '/approvals' }, { label: 'Print' }]}
           actions={<><Button icon={<ArrowLeft size={16} />} onClick={() => nav('/approvals')}>Back</Button><Button kind="primary" icon={<Printer size={16} />} disabled={!list.length} onClick={() => window.print()}>Print</Button></>} />
-        <div className="mb-5"><Notice tone="warn">Prototype: the layout follows the fields of the CSC IPCR form but must be matched to the office's own form before use. The data is sample data.</Notice></div>
+        <div className="mb-5"><Notice tone="warn">Prototype: the layout follows the fields of the CSC IPCR form. The office will provide a blank copy of its own IPCR form, and the layout will be matched to it. The data is sample data.</Notice></div>
       </div>
       {!list.length && <Panel><EmptyState title="No approved IPCRs to print" /></Panel>}
       <div className="flex flex-col gap-6">

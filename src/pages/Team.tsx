@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { Check, Pencil, Search } from 'lucide-react';
 import { useDB } from '../services/store';
 import { useMe } from '../lib/session';
-import { addPlusPoint, confirmLogs, correctLog, directReports, removePlusPoint, teamOf } from '../services/api';
+import { confirmLogs, correctLog, directReports, teamOf } from '../services/api';
 import type { Employee, IpcrStatus, OutputLog } from '../lib/types';
 import { localDate, currentPeriod, empById, flagsFor, fmtDate, ipcrOf, nameOf, ratingOf, sectionName, stopName, targetsOf, today, totalOutput } from '../lib/selectors';
-import { avg, band, fmt, periodProgress, quantityLevel } from '../lib/rating';
-import { Badge, Button, ConfirmDialog, DataTable, Dialog, EmptyState, Field, FilterBar, Input, IpcrBadge, LogBadge, Notice, PageHeader, Panel, RatingBadge, Select, Tabs, Textarea, useAction, type Column } from '../components/ui';
+import { fmt, periodProgress, quantityLevel } from '../lib/rating';
+import { Badge, Button, ConfirmDialog, DataTable, Dialog, EmptyState, Field, FilterBar, Input, IpcrBadge, LogBadge, PageHeader, Panel, RatingBadge, Select, Tabs, Textarea, useAction, type Column } from '../components/ui';
 
 // ---- overview ------------------------------------------------------------------------------
 interface Row { e: Employee; status: IpcrStatus | null; final: number | null; bandLabel: string | null; bandScore: number | null; pace: number | null; level: number | null; pending: number; unconfirmedTarget: boolean; flags: ReturnType<typeof flagsFor>; ipcrId: string | null }
@@ -38,17 +38,6 @@ export function TeamOverview() {
   const sections = Array.from(new Set(rows.map((r) => r.e.sectionId)));
   const view = rows.filter((r) => (section === 'all' || r.e.sectionId === section) && (status === 'all' || r.status === status) && (!q || r.e.name.toLowerCase().includes(q.toLowerCase()) || r.e.position.toLowerCase().includes(q.toLowerCase())));
 
-  // results compiled by rater (line or section): average of members' current ratings (FR 3.3)
-  const byRater = useMemo(() => {
-    const m = new Map<string, Row[]>();
-    rows.forEach((r) => { const k = r.e.supervisorId ?? '—'; m.set(k, [...(m.get(k) ?? []), r]); });
-    return Array.from(m.entries()).map(([rid, rs]) => {
-      const rated = rs.filter((r) => r.final != null);
-      const a = avg(rated.map((r) => r.final!));
-      return { rid, rater: empById(db, rid), members: rs.length, rated: rated.length, approved: rs.filter((r) => r.status === 'Approved').length, avg: a, band: band(a, db.settings.bands) };
-    });
-  }, [rows, db]);
-
   const cols: Column<Row>[] = [
     { key: 'name', header: 'Employee', cell: (r) => <div><div className="font-medium">{r.e.name}</div><div className="text-[12.5px] text-ink-mute">{r.e.position}</div></div>, sort: (r) => r.e.name, hideOnMobile: true },
     { key: 'sec', header: 'Section · pit stop', cell: (r) => <span className="text-[13px]">{sectionName(db, r.e.sectionId)}{r.e.pitStopId && <span className="text-ink-mute"> · {stopName(db, r.e.pitStopId)}</span>}</span>, sort: (r) => r.e.sectionId },
@@ -63,18 +52,6 @@ export function TeamOverview() {
     <>
       <PageHeader title={title} description={`${p.label}. Output pace compares the output recorded so far with the share of the period that has passed; 100% means on track for the Satisfactory target.`} crumbs={[{ label: 'Team' }, { label: title }]} />
       <div className="flex flex-col gap-5">
-        {byRater.length > 1 && (
-          <Panel title="Results by line or section" pad={false}>
-            <DataTable rows={byRater} rowKey={(x) => x.rid} pageSize={10} mobileTitle={(x) => x.rater?.position ?? '—'} columns={[
-              { key: 'r', header: 'Rater', cell: (x) => <div><div className="font-medium">{x.rater?.name ?? '—'}</div><div className="text-[12.5px] text-ink-mute">{x.rater?.position}</div></div>, hideOnMobile: true },
-              { key: 'm', header: 'Members', cell: (x) => <span className="num">{x.members}</span>, className: 'text-right' },
-              { key: 'rv', header: 'Rated so far', cell: (x) => <span className="num">{x.rated}</span>, className: 'text-right' },
-              { key: 'ap', header: 'Approved', cell: (x) => <span className="num">{x.approved}</span>, className: 'text-right' },
-              { key: 'a', header: 'Average of ratings', cell: (x) => <span className="flex items-center gap-2"><span className="num">{fmt(x.avg)}</span><RatingBadge label={x.band?.label} score={x.band?.score} /></span> },
-            ]} />
-            <p className="border-t border-line px-4 py-2.5 text-[12.5px] text-ink-mute">Averages use only IPCRs that have been submitted. How the slaughter master's own rating is drawn from the team's ratings is still to be confirmed with the office.</p>
-          </Panel>
-        )}
         <Panel pad={false}>
           <FilterBar>
             <div className="relative sm:w-64"><Search size={15} className="absolute left-3 top-3 text-ink-mute" /><Input aria-label="Search" placeholder="Search name or position" className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} /></div>
@@ -211,47 +188,3 @@ export function TeamReviews() {
   );
 }
 
-// ---- plus points (FR 2.3) ---------------------------------------------------------------------------
-export function PlusPoints() {
-  const db = useDB();
-  const me = useMe();
-  const run = useAction();
-  const p = currentPeriod(db);
-  const team = directReports(db, me);
-  const ids = new Set(team.map((e) => e.id));
-  const rows = db.plusPoints.filter((x) => ids.has(x.employeeId) && x.periodId === p.id);
-  const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ employeeId: '', addedRole: '', description: '', dates: '' });
-  const [del, setDel] = useState<string | null>(null);
-  const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [k]: e.target.value }));
-  return (
-    <>
-      <PageHeader title="Plus points" description="Record added roles, such as driver or trainer, that can earn plus points. They appear on the employee's IPCR for the rater and the approving officer." crumbs={[{ label: 'Team' }, { label: 'Plus points' }]}
-        actions={<Button kind="primary" icon={<Plus size={16} />} onClick={() => { setForm({ employeeId: team[0]?.id ?? '', addedRole: '', description: '', dates: '' }); setOpen(true); }}>Record added role</Button>} />
-      <Panel pad={false}>
-        <DataTable rows={rows} rowKey={(x) => x.id} mobileTitle={(x) => nameOf(db, x.employeeId)} empty={<EmptyState title="No added roles recorded this period" />}
-          columns={[
-            { key: 'e', header: 'Employee', cell: (x) => nameOf(db, x.employeeId), sort: (x) => nameOf(db, x.employeeId), hideOnMobile: true },
-            { key: 'r', header: 'Added role', cell: (x) => <Badge tone="info">{x.addedRole}</Badge> },
-            { key: 'd', header: 'Work done', cell: (x) => <span className="text-[13px]">{x.description}</span> },
-            { key: 'dt', header: 'Dates', cell: (x) => x.dates },
-            { key: 'by', header: 'Recorded', cell: (x) => <span className="text-[13px] text-ink-soft">{nameOf(db, x.recordedBy)} · {fmtDate(x.recordedAt)}</span>, hideOnMobile: true },
-            { key: 'a', header: <span className="sr-only">Remove</span>, cell: (x) => x.recordedBy === me.id || me.role === 'office_head' ? <Button size="sm" kind="ghost" aria-label="Remove" icon={<Trash2 size={14} />} onClick={() => setDel(x.id)} /> : null, className: 'text-right' },
-          ]} />
-      </Panel>
-      <Dialog open={open} onClose={() => setOpen(false)} title="Record an added role"
-        footer={<><Button onClick={() => setOpen(false)}>Cancel</Button><Button kind="primary" onClick={() => run(() => addPlusPoint(form), 'Added role recorded.') && setOpen(false)}>Save</Button></>}>
-        <div className="flex flex-col gap-4">
-          {!team.length && <Notice tone="warn">You have no employees to rate.</Notice>}
-          <Field label="Employee" htmlFor="pe" required><Select id="pe" value={form.employeeId} onChange={set('employeeId')}>{team.map((e) => <option key={e.id} value={e.id}>{e.name} · {e.position}</option>)}</Select></Field>
-          <Field label="Added role" htmlFor="pr" required><Input id="pr" list="roles" value={form.addedRole} onChange={set('addedRole')} placeholder="Driver, trainer, …" /><datalist id="roles"><option value="Driver" /><option value="Trainer" /></datalist></Field>
-          <Field label="Work done" htmlFor="pd" required><Textarea id="pd" value={form.description} onChange={set('description')} /></Field>
-          <Field label="Dates" htmlFor="pt" required><Input id="pt" value={form.dates} onChange={set('dates')} placeholder="For example: Oct 1 to Oct 14, 2026" /></Field>
-        </div>
-      </Dialog>
-      <ConfirmDialog open={!!del} onClose={() => setDel(null)} title="Remove this record?" confirmLabel="Remove" tone="danger" onConfirm={() => { if (del && run(() => removePlusPoint(del), 'Record removed.')) setDel(null); }}>
-        The removal is kept in the record of changes.
-      </ConfirmDialog>
-    </>
-  );
-}

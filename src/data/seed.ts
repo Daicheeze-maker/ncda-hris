@@ -5,10 +5,10 @@
 // OPCR weights 50/30/20; the office head's example (1,000 hogs = Satisfactory, 1,200 = Very Satisfactory).
 import type {
   Account, AuditEntry, DB, Descriptors, Dim, Employee, Ipcr, IpcrLine, OpcrProgram, OutputLog,
-  Period, PitStop, PlusPoint, QET, Score, Section, Target,
+  Period, PitStop, QET, Score, Section, Target,
 } from '../lib/types';
 
-export const DB_VERSION = 5;
+export const DB_VERSION = 6;
 
 // deterministic PRNG so every fresh start looks the same
 let seed = 20261105;
@@ -41,7 +41,11 @@ const sections: Section[] = [
   { id: 'office', name: 'Office of the head', floor: false },
 ];
 
-const HOG_STOPS = ['Holding pen', 'Stunning', 'Sticking and bleeding', 'Scalding', 'Dehairing', 'Hanging on the rail', 'Evisceration', 'Carcass release'];
+// The office has 12 pit stops (office head, 25 Nov 2026). Only 8 names are known from the interview;
+// the other 4 are placeholders until the office gives their names.
+const HOG_STOPS = ['Holding pen', 'Stunning', 'Sticking and bleeding', 'Scalding', 'Dehairing', 'Hanging on the rail', 'Evisceration', 'Carcass release',
+  'Pit stop 9 (name to be confirmed)', 'Pit stop 10 (name to be confirmed)', 'Pit stop 11 (name to be confirmed)', 'Pit stop 12 (name to be confirmed)'];
+const STAFFED_STOPS = HOG_STOPS.slice(0, 8); // sample workers stay on the 8 named stops so the office keeps 60 employees
 const LARGE_STOPS = ['Stunning', 'Sticking and bleeding', 'Hanging on the rail', 'Evisceration', 'Carcass release'];
 const pitStops: PitStop[] = [
   ...HOG_STOPS.map((n, i) => ({ id: `hog-${i + 1}`, sectionId: 'hog', name: n, order: i + 1 })),
@@ -79,8 +83,8 @@ const master = add({ position: 'Slaughter master', sectionId: 'hog', pitStopId: 
 const leaderA = add({ position: 'Line leader, hog line A', sectionId: 'hog', pitStopId: null, supervisorId: master, role: 'line_leader' });
 const leaderB = add({ position: 'Line leader, hog line B', sectionId: 'hog', pitStopId: null, supervisorId: master, role: 'line_leader' });
 const leaderL = add({ position: 'Line leader, large animals', sectionId: 'large', pitStopId: null, supervisorId: master, role: 'line_leader' });
-HOG_STOPS.forEach((_, i) => add({ position: 'Slaughterhouse worker (line A)', sectionId: 'hog', pitStopId: `hog-${i + 1}`, supervisorId: leaderA, role: 'employee' }));
-HOG_STOPS.forEach((_, i) => add({ position: 'Slaughterhouse worker (line B)', sectionId: 'hog', pitStopId: `hog-${i + 1}`, supervisorId: leaderB, role: 'employee' }));
+STAFFED_STOPS.forEach((_, i) => add({ position: 'Slaughterhouse worker (line A)', sectionId: 'hog', pitStopId: `hog-${i + 1}`, supervisorId: leaderA, role: 'employee' }));
+STAFFED_STOPS.forEach((_, i) => add({ position: 'Slaughterhouse worker (line B)', sectionId: 'hog', pitStopId: `hog-${i + 1}`, supervisorId: leaderB, role: 'employee' }));
 for (let i = 0; i < 3; i++) add({ position: 'Utility worker (reliever)', sectionId: 'hog', pitStopId: null, supervisorId: i < 2 ? leaderA : leaderB, role: 'employee' });
 LARGE_STOPS.forEach((_, i) => add({ position: 'Slaughterhouse worker', sectionId: 'large', pitStopId: `large-${i + 1}`, supervisorId: leaderL, role: 'employee' }));
 add({ position: 'Slaughterhouse worker (reliever)', sectionId: 'large', pitStopId: null, supervisorId: leaderL, role: 'employee' });
@@ -172,13 +176,7 @@ for (const t of targets.filter((x) => x.periodId === cur.id && x.unit && x.quant
   }
 }
 
-// ---- plus points (added roles) -------------------------------------------------
-const plusPoints: PlusPoint[] = [];
 const workerA = employees.filter((e) => e.supervisorId === leaderA && e.pitStopId);
-plusPoints.push(
-  { id: 'P1', employeeId: workerA[2].id, periodId: cur.id, addedRole: 'Driver', description: 'Drove the delivery truck for carcass release when the regular driver was on leave', dates: 'Aug 4 to Aug 15, 2026', recordedBy: leaderA, recordedAt: '2026-08-16T08:00:00' },
-  { id: 'P2', employeeId: workerA[5].id, periodId: cur.id, addedRole: 'Trainer', description: 'Trained two new workers at the evisceration pit stop', dates: 'Sep 1 to Sep 12, 2026', recordedBy: leaderA, recordedAt: '2026-09-13T08:00:00' },
-);
 
 // ---- IPCRs -------------------------------------------------------------------------
 const ipcrs: Ipcr[] = [];
@@ -249,7 +247,7 @@ employees.filter((e) => e.supervisorId === leaderB && e.pitStopId).slice(0, 6).f
 // an Outstanding, already approved
 {
   const w = employees.find((e) => e.sectionId === 'revenue' && e.role === 'employee')!; const i = curOf(w.id);
-  i.lines.forEach((l) => { l.self = { q: 5, e: 5, t: 5 }; l.supervisor = { q: 5, e: 5, t: 4 }; l.reason = 'Two remittances were made the following morning'; });
+  i.lines.forEach((l) => { l.self = { q: 5, e: 5, t: 5 }; l.supervisor = { q: 5, e: 5, t: 5 }; l.reason = null; });
   i.status = 'Approved'; i.submittedAt = '2026-11-03T09:00:00'; i.reviewedAt = '2026-11-04T09:00:00'; i.approvedAt = '2026-11-06T09:00:00';
   ev(i, i.submittedAt, w.id, 'Self-rating submitted'); ev(i, i.reviewedAt, head, 'Reviewed and sent for approval'); ev(i, i.approvedAt, head, 'Approved and locked');
 }
@@ -263,15 +261,16 @@ const audit: AuditEntry[] = [
 
 export function buildSeed(): DB {
   return {
-    version: DB_VERSION, sections, pitStops, employees, accounts, periods, programs, targets, logs, plusPoints, ipcrs, audit,
+    version: DB_VERSION, sections, pitStops, employees, accounts, periods, programs, targets, logs, ipcrs, audit,
     settings: {
       currentPeriodId: 'S2-2026',
-      // Ranges commonly used with the CSC SPMS; the office must confirm its own ranges.
+      // Lowest average for each rating, as given by the office head (25 Nov 2026). How an average
+      // between two levels (for example 4.6) is converted is still to be confirmed.
       bands: [
-        { score: 5, label: 'Outstanding', min: 4.51 },
-        { score: 4, label: 'Very Satisfactory', min: 3.51 },
-        { score: 3, label: 'Satisfactory', min: 2.51 },
-        { score: 2, label: 'Unsatisfactory', min: 1.51 },
+        { score: 5, label: 'Outstanding', min: 5 },
+        { score: 4, label: 'Very Satisfactory', min: 4 },
+        { score: 3, label: 'Satisfactory', min: 3 },
+        { score: 2, label: 'Unsatisfactory', min: 2 },
         { score: 1, label: 'Poor', min: 1 },
       ],
       opcrWeights: { core: 50, support: 30, admin: 20 },

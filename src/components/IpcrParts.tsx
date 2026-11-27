@@ -140,18 +140,6 @@ export function RemarksBlock({ ipcr }: { ipcr: Ipcr }) {
   );
 }
 
-export function PlusPointList({ db, employeeId, periodId }: { db: DB; employeeId: string; periodId: string }) {
-  const pts = db.plusPoints.filter((p) => p.employeeId === employeeId && p.periodId === periodId);
-  return (
-    <Panel title="Plus points for added roles">
-      {pts.length ? (
-        <ul className="flex flex-col gap-2.5 text-sm">{pts.map((p) => <li key={p.id}><div className="font-medium">{p.addedRole} <span className="font-normal text-ink-mute">· {p.dates}</span></div><div className="text-ink-soft">{p.description}</div><div className="text-[12px] text-ink-mute">Recorded by {nameOf(db, p.recordedBy)}</div></li>)}</ul>
-      ) : <p className="text-sm text-ink-mute">None recorded this period.</p>}
-      <p className="mt-3 border-t border-line pt-2.5 text-[12px] text-ink-mute">How plus points change the rating follows the office's rules and is applied by the rater; the system does not add them automatically.</p>
-    </Panel>
-  );
-}
-
 export const diffCount = (ipcr: Ipcr) => ipcr.lines.filter((l) => differs(l.self, l.supervisor)).length;
 export const bandOf = (db: DB, n: number | null) => band(n, db.settings.bands);
 

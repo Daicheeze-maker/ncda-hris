@@ -10,7 +10,7 @@ import { currentPeriod, fmtDate, ipcrOf, nameOf, ratingOf, totalOutput } from '.
 import type { Ipcr } from '../lib/types';
 import { fmt, lineAverage, quantityLevel } from '../lib/rating';
 import { Button, ConfirmDialog, DataTable, EmptyState, Field, IpcrBadge, Notice, PageHeader, Panel, RatingBadge, ScoreInput, Textarea, useAction } from '../components/ui';
-import { IpcrHeader, IpcrHistory, IpcrLines, IpcrSteps, PlusPointList, RemarksBlock, Rubric, TargetSummary } from '../components/IpcrParts';
+import { IpcrHeader, IpcrHistory, IpcrLines, IpcrSteps, RemarksBlock, Rubric, TargetSummary } from '../components/IpcrParts';
 
 export function MyIpcr() {
   const db = useDB();
@@ -78,9 +78,8 @@ export function MyIpcr() {
                 </Panel>
               );
             })}
-            <PlusPointList db={db} employeeId={me.id} periodId={p.id} />
             <Panel>
-              <Field label="Remarks (optional)" htmlFor="rm"><Textarea id="rm" value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Anything your rater should know, such as delays or added roles" /></Field>
+              <Field label="Remarks (optional)" htmlFor="rm"><Textarea id="rm" value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Anything your rater should know, such as delays or new tasks you were given" /></Field>
               <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="text-sm"><span className="mr-3 text-ink-mute"><span className="num text-ink">{given}</span> of <span className="num">{needed}</span> ratings given</span>Self-rating average: <span className="num">{fmt(selfAvg)}</span> {selfBand && <RatingBadge label={selfBand.label} score={selfBand.score} />}</div>
                 <div className="flex flex-col gap-2 sm:flex-row">
@@ -97,7 +96,7 @@ export function MyIpcr() {
             <IpcrHeader db={db} ipcr={ipcr} />
             <IpcrLines db={db} ipcr={ipcr} />
             <div className="grid gap-5 lg:grid-cols-2">
-              <div className="flex flex-col gap-5"><RemarksBlock ipcr={ipcr} /><PlusPointList db={db} employeeId={me.id} periodId={p.id} /></div>
+              <div className="flex flex-col gap-5"><RemarksBlock ipcr={ipcr} /></div>
               <IpcrHistory db={db} ipcr={ipcr} />
             </div>
           </>

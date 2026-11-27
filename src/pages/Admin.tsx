@@ -76,7 +76,7 @@ export function AdminEmployees() {
             <div className="max-h-64 overflow-auto rounded border border-line"><table className="w-full text-[13px]"><thead><tr className="bg-[#f8f9fa] text-left text-ink-soft"><th className="px-3 py-2">PIS no.</th><th className="px-3 py-2">Name</th><th className="px-3 py-2">Position</th><th className="px-3 py-2">Section</th><th className="px-3 py-2">Result</th></tr></thead>
               <tbody>{imp.rows.map((r) => <tr key={r.pisNo} className="border-t border-line"><td className="num px-3 py-1.5">{r.pisNo}</td><td className="px-3 py-1.5">{r.name}</td><td className="px-3 py-1.5">{r.position}</td><td className="px-3 py-1.5">{sectionName(db, r.sectionId)}</td><td className="px-3 py-1.5">{db.employees.some((e) => e.pisNo === r.pisNo) ? <Badge tone="info">Update</Badge> : <Badge tone="ok">New</Badge>}</td></tr>)}</tbody></table></div>
           ) : <EmptyState title="No valid rows found" />}
-          <p className="text-[12.5px] text-ink-mute">Expected columns: PIS number, Name, Position, Section (as named in Sections and pit stops).</p>
+          <p className="text-[12.5px] text-ink-mute">Expected columns: PIS number, Name, Position, Section (as named in Sections and pit stops). The city IT unit can export the employee number, name, position, section or assignment, and employment status from the PIS, after the Data Privacy Officer approves; encoding the list by hand also needs approval first. The City HRMO keeps the list up to date (office head, 25 Nov 2026).</p>
         </div>
       </Dialog>
     </>
@@ -226,7 +226,7 @@ export function AdminPeriods() {
           <p className="border-t border-line px-4 py-2.5 text-[12.5px] text-ink-mute">Opening a period makes it the current one. Employees cannot log output in a closed period.</p>
         </Panel>
         <Panel title="Adjectival rating ranges">
-          <Notice tone="warn">These are the ranges commonly used with the CSC SPMS. Confirm them against the office's IPCR form before use.</Notice>
+          <Notice tone="warn">Lowest average for each rating as given by the office head on 25 Nov 2026: Outstanding 5, Very Satisfactory 4, Satisfactory 3, Unsatisfactory 2, Poor 1. How an average between two levels (for example 4.6) is converted is still to be confirmed.</Notice>
           <div className="mt-3 flex flex-col gap-2">
             {bands.map((b, i) => (
               <div key={b.score} className="grid grid-cols-[32px_1fr_110px] items-center gap-3">

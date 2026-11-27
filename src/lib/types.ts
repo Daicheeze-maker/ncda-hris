@@ -66,6 +66,10 @@ export interface OpcrProgram {
   category: OpcrCategory;
   name: string;
   successIndicator: string;
+  // Rated directly by the office head against the office's targets and mandate (office head, 25 Nov 2026)
+  actual?: string | null;
+  rating?: QET | null;
+  ratedAt?: string | null;
 }
 
 export type Dim = 'q' | 'e' | 't';
@@ -111,18 +115,6 @@ export interface OutputLog {
   originalQuantity: number | null; // kept when corrected
   correctionReason: string | null;
   createdAt: string;
-}
-
-/** Added role that can earn plus points (FR 2.3). */
-export interface PlusPoint {
-  id: string;
-  employeeId: string;
-  periodId: string;
-  addedRole: string;
-  description: string;
-  dates: string;
-  recordedBy: string;
-  recordedAt: string;
 }
 
 export type IpcrStatus = 'Draft' | 'For review' | 'Reviewed' | 'For approval' | 'Returned' | 'Approved';
@@ -190,7 +182,6 @@ export interface DB {
   programs: OpcrProgram[];
   targets: Target[];
   logs: OutputLog[];
-  plusPoints: PlusPoint[];
   ipcrs: Ipcr[];
   audit: AuditEntry[];
   settings: Settings;
