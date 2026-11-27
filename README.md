@@ -1,4 +1,4 @@
-# NCDA HRIS · Performance (IPCR/OPCR) — frontend prototype
+# Tallyx · NCDA HRIS Performance (IPCR/OPCR) — frontend prototype
 
 This is a frontend prototype of the HRIS proposed in the GRP35 study, *The Need for an HRIS for Performance Evaluation and IPCR/OPCR at Naga City Abattoir* (UNC, BSIT).
 

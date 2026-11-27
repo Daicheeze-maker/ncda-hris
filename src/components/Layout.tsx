@@ -151,7 +151,7 @@ export function Layout() {
       <div className="lg:pl-64">
         <header className={cx('sticky top-0 z-20 flex h-16 items-center gap-3 border-b bg-white/95 px-3 transition-shadow duration-200 sm:px-6', scrolled ? 'border-line shadow-card' : 'border-transparent')}>
           <button onClick={() => setOpen(true)} aria-label="Open menu" className="rounded-md p-2 text-ink-soft hover:bg-canvas lg:hidden"><Menu size={20} /></button>
-          <div className="lg:hidden"><Logo size={28} onDark={false} subtitle="HRIS" /></div>
+          <div className="lg:hidden"><Logo size={28} onDark={false} subtitle="NCDA" /></div>
           <div className="hidden min-w-0 flex-1 items-center gap-3 sm:flex">
             <span className="inline-flex min-w-0 items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-[12.5px] shadow-sm">
               <span className="relative flex h-2 w-2 shrink-0">
