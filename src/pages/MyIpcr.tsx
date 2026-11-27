@@ -1,0 +1,158 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Check, ChevronDown, ChevronRight, Save, Send } from 'lucide-react';
+import { useDB } from '../services/store';
+import { useMe } from '../lib/session';
+import { saveSelfRating } from '../services/api';
+import type { Dim, QET, Score } from '../lib/types';
+import { DIM_LABEL } from '../lib/types';
+import { currentPeriod, fmtDate, ipcrOf, nameOf, ratingOf, totalOutput } from '../lib/selectors';
+import type { Ipcr } from '../lib/types';
+import { fmt, lineAverage, quantityLevel } from '../lib/rating';
+import { Button, ConfirmDialog, DataTable, EmptyState, Field, IpcrBadge, Notice, PageHeader, Panel, RatingBadge, ScoreInput, Textarea, useAction } from '../components/ui';
+import { IpcrHeader, IpcrHistory, IpcrLines, IpcrSteps, PlusPointList, RemarksBlock, Rubric, TargetSummary } from '../components/IpcrParts';
+
+export function MyIpcr() {
+  const db = useDB();
+  const me = useMe();
+  const run = useAction();
+  const p = currentPeriod(db);
+  const ipcr = ipcrOf(db, me.id, p.id);
+  const editable = ipcr && (ipcr.status === 'Draft' || ipcr.status === 'Returned');
+  const [draft, setDraft] = useState<Record<string, { actual: string; self: QET }>>({});
+  const [remarks, setRemarks] = useState('');
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [ask, setAsk] = useState(false);
+  useEffect(() => {
+    if (!ipcr) return;
+    setDraft(Object.fromEntries(ipcr.lines.map((l) => [l.targetId, { actual: l.actual, self: { ...l.self } }])));
+    setRemarks(ipcr.employeeRemarks ?? '');
+  }, [ipcr?.id, ipcr?.status]);
+  const history = useMemo(() => db.ipcrs.filter((i) => i.employeeId === me.id && i.periodId !== p.id), [db, me.id, p.id]);
+
+  if (!ipcr) return (<><PageHeader title="My IPCR" /><Panel><EmptyState title="No IPCR for this period">The office has not opened your IPCR for {p.label}.</EmptyState></Panel></>);
+
+  const lines = () => ipcr.lines.map((l) => ({ targetId: l.targetId, actual: draft[l.targetId]?.actual ?? '', self: draft[l.targetId]?.self ?? {} }));
+  const complete = ipcr.lines.every((l) => { const t = db.targets.find((x) => x.id === l.targetId)!; const d = draft[l.targetId]; return d && d.actual.trim() && t.dims.every((k) => d.self[k]); });
+  const needed = ipcr.lines.reduce((s, l) => s + db.targets.find((x) => x.id === l.targetId)!.dims.length, 0);
+  const given = ipcr.lines.reduce((s, l) => { const t = db.targets.find((x) => x.id === l.targetId)!; return s + t.dims.filter((k) => draft[l.targetId]?.self[k]).length; }, 0);
+  const selfAvg = (() => { const xs = ipcr.lines.map((l) => lineAverage(draft[l.targetId]?.self ?? null, db.targets.find((x) => x.id === l.targetId)!.dims)); return xs.every((x) => x != null) ? (xs as number[]).reduce((a, b) => a + b, 0) / xs.length : null; })();
+  const selfBand = selfAvg == null ? null : [...db.settings.bands].sort((a, b) => b.min - a.min).find((b) => selfAvg >= b.min);
+
+  return (
+    <>
+      <PageHeader title="My IPCR" description={`Individual Performance Commitment and Review for ${p.label}.`} crumbs={[{ label: 'My work' }, { label: 'My IPCR' }]} />
+      <div className="flex flex-col gap-5">
+        <Panel><IpcrSteps ipcr={ipcr} /></Panel>
+        {editable ? (
+          <>
+            {ipcr.status === 'Returned' && <Notice tone="bad" title="Returned for correction">{ipcr.approverRemarks}</Notice>}
+            <Notice tone="info">Rate yourself from 1 to 5 on each dimension, using the descriptors and your recorded output. Your self-rating is kept as you submit it. Your rater may give a different rating, but must record the reason.</Notice>
+            {ipcr.lines.map((l) => {
+              const t = db.targets.find((x) => x.id === l.targetId)!;
+              const d = draft[l.targetId] ?? { actual: '', self: {} };
+              const total = t.unit ? totalOutput(db, t) : 0;
+              const lvl = t.unit ? quantityLevel(total, t) : null;
+              const set = (patch: Partial<typeof d>) => setDraft((x) => ({ ...x, [l.targetId]: { ...d, ...patch } }));
+              return (
+                <Panel key={l.targetId}>
+                  <TargetSummary db={db} t={t} />
+                  <button className="mt-3 flex items-center gap-1 text-[13px] font-medium text-brand-700" onClick={() => setOpen((o) => ({ ...o, [t.id]: !o[t.id] }))} aria-expanded={!!open[t.id]}>
+                    {open[t.id] ? <ChevronDown size={15} /> : <ChevronRight size={15} />} Descriptors for each rating
+                  </button>
+                  {open[t.id] && <div className="mt-2 rounded border border-line p-3"><Rubric t={t} /></div>}
+                  <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_auto]">
+                    <Field label="Actual accomplishment" htmlFor={`a-${t.id}`} required hint={t.unit ? `Filled in from your logged output (${total.toLocaleString()} ${t.unit}). Edit if needed.` : undefined}>
+                      <Textarea id={`a-${t.id}`} value={d.actual} onChange={(e) => set({ actual: e.target.value })} />
+                    </Field>
+                    <div className="flex flex-col gap-3">
+                      {t.dims.map((k: Dim) => (
+                        <div key={k} className="flex items-start justify-between gap-4">
+                          <span className="w-24 pt-2.5 text-[13px] font-medium sm:pt-2">{DIM_LABEL[k]}</span>
+                          <ScoreInput label={`${DIM_LABEL[k]} self-rating`} value={d.self[k]} descriptors={t.descriptors[k]} onChange={(v: Score) => set({ self: { ...d.self, [k]: v } })} />
+                        </div>
+                      ))}
+                      {lvl && <p className="text-[12.5px] text-ink-mute">Your recorded output so far matches efficiency level <span className="num">{lvl}</span> on the target matrix.</p>}
+                    </div>
+                  </div>
+                </Panel>
+              );
+            })}
+            <PlusPointList db={db} employeeId={me.id} periodId={p.id} />
+            <Panel>
+              <Field label="Remarks (optional)" htmlFor="rm"><Textarea id="rm" value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Anything your rater should know, such as delays or added roles" /></Field>
+              <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="text-sm"><span className="mr-3 text-ink-mute"><span className="num text-ink">{given}</span> of <span className="num">{needed}</span> ratings given</span>Self-rating average: <span className="num">{fmt(selfAvg)}</span> {selfBand && <RatingBadge label={selfBand.label} score={selfBand.score} />}</div>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Button icon={<Save size={16} />} onClick={() => run(() => saveSelfRating(ipcr.id, lines(), remarks, false), 'Draft saved.')}>Save draft</Button>
+                  <Button kind="primary" icon={<Send size={16} />} disabled={!complete} onClick={() => setAsk(true)}>Submit to rater</Button>
+                </div>
+              </div>
+              {!complete && <p className="mt-2 text-right text-[12.5px] text-ink-mute">Enter the accomplishment and all ratings to submit.</p>}
+            </Panel>
+          </>
+        ) : (
+          <>
+            {(ipcr.status === 'For review' || ipcr.status === 'For approval') && <SubmittedCard ipcr={ipcr} rater={nameOf(db, me.supervisorId)} self={ratingOf(db, ipcr).self} selfBand={ratingOf(db, ipcr).selfBand?.label ?? null} />}
+            <IpcrHeader db={db} ipcr={ipcr} />
+            <IpcrLines db={db} ipcr={ipcr} />
+            <div className="grid gap-5 lg:grid-cols-2">
+              <div className="flex flex-col gap-5"><RemarksBlock ipcr={ipcr} /><PlusPointList db={db} employeeId={me.id} periodId={p.id} /></div>
+              <IpcrHistory db={db} ipcr={ipcr} />
+            </div>
+          </>
+        )}
+        <Panel title="Earlier periods" pad={false}>
+          <DataTable rows={history} rowKey={(i) => i.id} empty={<EmptyState title="No earlier IPCRs" />} mobileTitle={(i) => db.periods.find((x) => x.id === i.periodId)?.label}
+            columns={[
+              { key: 'p', header: 'Period', cell: (i) => <Link className="text-brand-700 hover:underline" to={`/ipcr/${i.id}`}>{db.periods.find((x) => x.id === i.periodId)?.label}</Link>, hideOnMobile: true },
+              { key: 's', header: 'Status', cell: (i) => <IpcrBadge status={i.status} /> },
+              { key: 'r', header: 'Final rating', cell: (i) => { const r = ratingOf(db, i); return <span className="flex items-center gap-2"><span className="num">{fmt(r.final)}</span><RatingBadge label={r.band?.label} score={r.band?.score} /></span>; } },
+              { key: 'v', header: <span className="sr-only">Open</span>, cell: (i) => <Link className="text-[13px] text-brand-700 hover:underline" to={`/ipcr/${i.id}`}>View</Link>, className: 'text-right' },
+            ]} />
+        </Panel>
+      </div>
+      <ConfirmDialog open={ask} onClose={() => setAsk(false)} title="Submit your IPCR?" confirmLabel="Submit" onConfirm={() => { if (run(() => saveSelfRating(ipcr.id, lines(), remarks, true), 'Submitted to your rater.')) setAsk(false); }}>
+        After submitting you can no longer change your self-rating unless the IPCR is returned to you. Self-rating average: <span className="num">{fmt(selfAvg)}</span>{selfBand && ` (${selfBand.label})`}.
+      </ConfirmDialog>
+    </>
+  );
+}
+
+/** Peak-End Rule: the semester's IPCR ends on a clear, positive screen that says it is done,
+ *  shows the result the employee gave, and what happens next, instead of a status line. */
+function SubmittedCard({ ipcr, rater, self, selfBand }: { ipcr: Ipcr; rater: string; self: number | null; selfBand: string | null }) {
+  const reviewed = ipcr.status === 'For approval';
+  const steps = [
+    { label: 'You rated yourself', note: `Submitted ${fmtDate(ipcr.submittedAt)}`, state: 'done' },
+    { label: `${rater} reviews it`, note: reviewed ? `Reviewed ${fmtDate(ipcr.reviewedAt)}` : 'Your rater may give a different score, with a reason', state: reviewed ? 'done' : 'now' },
+    { label: 'The office head approves it', note: 'Approval locks the IPCR', state: reviewed ? 'now' : 'next' },
+    { label: 'You see your final rating here', note: 'Printed and sent to the City HRMO', state: 'next' },
+  ];
+  return (
+    <section className="overflow-hidden rounded-md border border-[#cfe3d6] bg-white shadow-card">
+      <div className="flex flex-col gap-4 bg-ok-50 px-5 py-5 sm:flex-row sm:items-center">
+        <span className="flex h-14 w-14 shrink-0 animate-scale-in items-center justify-center rounded-full bg-ok-600 text-white shadow-lift"><Check size={30} strokeWidth={2.6} /></span>
+        <div className="min-w-0 flex-1">
+          <h2 className="text-lg font-semibold text-ink">{reviewed ? 'Reviewed. Waiting for approval' : 'Your IPCR is submitted'}</h2>
+          <p className="text-sm text-ink-soft">{reviewed ? `${rater} has reviewed it and sent it to the office head.` : `Sent to ${rater}. Nothing more is needed from you for now.`}</p>
+        </div>
+        {self != null && (
+          <div className="rounded-md border border-[#cfe3d6] bg-white px-4 py-2.5 text-center">
+            <div className="text-[11.5px] font-medium text-ink-mute">Your self-rating</div>
+            <div className="num text-2xl text-ink">{self.toFixed(2)}</div>
+            {selfBand && <div className="text-[12px] font-medium text-ok-700">{selfBand}</div>}
+          </div>
+        )}
+      </div>
+      <ol className="stagger grid gap-0 sm:grid-cols-4">
+        {steps.map((st, i) => (
+          <li key={i} className="flex gap-3 border-t border-line px-5 py-3.5 sm:border-l sm:first:border-l-0">
+            <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold ${st.state === 'done' ? 'bg-ok-600 text-white' : st.state === 'now' ? 'bg-gold-400 text-brand-900' : 'bg-canvas text-ink-mute'}`}>{st.state === 'done' ? <Check size={14} strokeWidth={3} /> : i + 1}</span>
+            <span><span className={`block text-sm ${st.state === 'next' ? 'text-ink-soft' : 'font-medium text-ink'}`}>{st.label}</span><span className="block text-[12.5px] text-ink-mute">{st.note}</span></span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}

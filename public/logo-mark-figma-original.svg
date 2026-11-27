@@ -1,0 +1,16 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect width="512" height="512" fill="#E5E5E5"/>
+<g id="Generated icon">
+<g id="shield">
+<path id="Vector" d="M88 56H424V224C424 331 362 407 256 464C150 407 88 331 88 224V56Z" fill="#185833"/>
+</g>
+<g id="performance-bars">
+<path id="Vector_2" d="M144 238H188V322H144V238Z" fill="#D3E8DA"/>
+<path id="Vector_3" d="M214 198H258V322H214V198Z" fill="#D3E8DA"/>
+<path id="Vector_4" d="M284 154H328V322H284V154Z" fill="#D3E8DA"/>
+</g>
+<g id="check-arrow">
+<path id="Vector_5" d="M160 292L182 270L222 310L330 202L307 179L386 158L365 237L352 224L222 354L160 292Z" fill="#F2C832"/>
+</g>
+</g>
+</svg>
