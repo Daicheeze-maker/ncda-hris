@@ -18,7 +18,7 @@ To sign in, use any sample account listed on the login page. The password for ev
 |---|---|
 | Git repository | https://github.com/Daicheeze-maker/ncda-hris |
 | Published link | https://daicheeze-maker.github.io/ncda-hris/ (GitHub Pages; every push to `main` rebuilds it through `.github/workflows/deploy.yml`) |
-| Design handoff | [`docs/DESIGN_HANDOFF.md`](docs/DESIGN_HANDOFF.md): tokens, logo, components, screens, states, motion, accessibility, edge cases |
+| Design handoff | Submitted separately as a standalone Word document (GRP35_Design_Handoff.docx); not stored in this repository |
 | Prompts used | [`docs/PROMPT_LOG.md`](docs/PROMPT_LOG.md): every prompt typed to Claude Code while building the prototype, in order |
 | Logo source | [Figma: NCDA HRIS Logo and Icon](https://www.figma.com/design/NkEDVy3AVQp1EHA8zjaIpK) |
 
