@@ -125,11 +125,13 @@ export function LogOutput() {
                   const l = logFor(d);
                   const sel = d === date;
                   return (
-                    <button key={d} type="button" onClick={() => setDate(d)} aria-pressed={sel} aria-label={`${fmtDate(d)}${l ? `, ${l.quantity} logged, ${l.status === 'Logged' ? 'awaiting confirmation' : l.status.toLowerCase()}` : ', not logged yet'}`}
+                    <button key={d} type="button" onClick={() => setDate(d)} aria-pressed={sel}
                       className={cx('flex flex-col items-center rounded-md border py-1.5 transition-[background-color,border-color,transform] duration-150 active:scale-95', sel ? 'border-brand-700 bg-brand-700 text-white shadow-sm' : 'border-line bg-white hover:border-brand-600 hover:bg-brand-50')}>
                       <span className={cx('text-[11px]', sel ? 'text-brand-100' : 'text-ink-mute')}>{dayName(d)}</span>
                       <span className="num text-[15px] leading-tight">{dayNum(d)}</span>
                       <span className={cx('mt-0.5 h-1.5 w-1.5 rounded-full', !l ? (sel ? 'bg-white/40' : 'bg-line') : l.status === 'Logged' ? 'bg-gold-400' : 'bg-ok-600')} />
+                      {/* spoken name starts with the visible text (WCAG 2.5.3), then the date and status */}
+                      <span className="sr-only">{`, ${fmtDate(d)}${l ? `, ${l.quantity} logged, ${l.status === 'Logged' ? 'awaiting confirmation' : l.status.toLowerCase()}` : ', not logged yet'}`}</span>
                     </button>
                   );
                 })}

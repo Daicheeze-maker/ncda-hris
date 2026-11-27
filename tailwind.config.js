@@ -4,7 +4,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        canvas: '#f4f5f7', line: '#dfe2e7', ink: { DEFAULT: '#1b2330', soft: '#4a5463', mute: '#6b7480' },
+        canvas: '#f4f5f7', line: '#dfe2e7', ink: { DEFAULT: '#1b2330', soft: '#4a5463', mute: '#5f6875' },
         // Abattoir colours: deep green for the chrome and primary actions, yellow as the accent.
         brand: { 50: '#edf6f0', 100: '#d3e8da', 600: '#1f6b3f', 700: '#185833', 800: '#124428', 900: '#0d331e' },
         gold: { 100: '#fdf3cf', 300: '#f6d763', 400: '#f2c832', 500: '#e0b315', 700: '#8a6a00' },

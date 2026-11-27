@@ -103,8 +103,7 @@ export function Login() {
             <ul className="stagger divide-y divide-line">
               {samples.map(({ role, acc, emp }) => (
                 <li key={role}>
-                  <button type="button" aria-label={`Use the sample ${ROLE_LABEL[role]} account`}
-                    onClick={() => { setUsername(acc.username); setPassword(SAMPLE_PASSWORD); setPicked(acc.username); setError(null); }}
+                  <button type="button"                     onClick={() => { setUsername(acc.username); setPassword(SAMPLE_PASSWORD); setPicked(acc.username); setError(null); }}
                     className={cx('flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-150', picked === acc.username ? 'bg-brand-50' : 'hover:bg-canvas')}>
                     <span className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold transition-colors', picked === acc.username ? 'bg-brand-700 text-white' : 'bg-brand-50 text-brand-700')}>{initials(emp.name)}</span>
                     <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{ROLE_LABEL[role]}</span><span className="block truncate text-[12.5px] text-ink-mute">{emp.name} · {emp.position}</span></span>
