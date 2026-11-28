@@ -213,7 +213,7 @@ export function MyOutput() {
   const rows = useMemo(() => mineLogs.filter((l) => view === 'all' || (view === 'waiting' ? l.status === 'Logged' : l.date >= since)), [db, me.id, view]);
   const rated = (l: OutputLog) => (db.shiftRatings ?? []).find((r) => r.targetId === l.targetId && r.date === l.date);
   const cols: Column<OutputLog>[] = [
-    { key: 'date', header: 'Night', cell: (l) => <span className="block"><span className="block font-medium">{fmtDate(l.date)}</span>{(l.correctionReason || l.delayNote) && <span className="block text-[14px] text-ink-soft">{l.correctionReason ? `Corrected: ${l.correctionReason}` : `Delay: ${l.delayNote}`}</span>}</span>, sort: (l) => l.date },
+    { key: 'date', header: 'Night', cell: (l) => <span className="block"><span className="block font-medium">{fmtDate(l.date)}</span>{(l.correctionReason || l.delayNote) && <span className="block text-[14px] text-ink-soft">{l.correctionReason ? `Corrected: ${l.correctionReason}` : `Delay: ${l.delayNote}`}</span>}</span>, sort: (l) => l.date, hideOnMobile: true },
     { key: 'qty', header: 'Heads', cell: (l) => <span className="num">{l.quantity}{l.originalQuantity != null && <span className="ml-1.5 text-ink-mute line-through">{l.originalQuantity}</span>}</span>, sort: (l) => l.quantity, className: 'text-right' },
     { key: 'status', header: 'Status', cell: (l) => <LogBadge status={l.status} />, sort: (l) => l.status },
     { key: 'rate', header: 'Self-rating', cell: (l) => rated(l) ? <span className="inline-flex items-center gap-1 text-[14px] text-ok-700"><CheckCircle2 size={15} aria-hidden /> Rated</span> : <Link to={`/self-rate?date=${l.date}`} className="text-[14px] font-medium text-brand-700 underline">Rate this shift</Link> },
@@ -231,7 +231,7 @@ export function MyOutput() {
             ))}
             <span className="text-[14px] text-ink-mute sm:ml-auto">{rows.length} nights · <span className="num">{rows.reduce((s, l) => s + l.quantity, 0).toLocaleString()}</span> heads</span>
           </div>
-          <DataTable rows={rows} columns={cols} rowKey={(l) => l.id} initialSort={{ key: 'date', dir: 'desc' }} mobileTitle={(l) => fmtDate(l.date)} empty={<EmptyState title="Nothing to show here" />} />
+          <DataTable rows={rows} columns={cols} rowKey={(l) => l.id} initialSort={{ key: 'date', dir: 'desc' }} mobileTitle={(l) => <>{fmtDate(l.date)}{(l.correctionReason || l.delayNote) && <span className="block text-[14px] font-normal text-ink-soft">{l.correctionReason ? `Corrected: ${l.correctionReason}` : `Delay: ${l.delayNote}`}</span>}</>} empty={<EmptyState title="Nothing to show here" />} />
         </Panel>
       </div>
       <Dialog open={!!edit} onClose={() => setEdit(null)} title={`Edit entry for ${fmtDate(edit?.date)}`} footer={<><Button onClick={() => setEdit(null)}>Cancel</Button><Button kind="primary" onClick={() => edit && run(() => editOwnLog(edit.id, Number(eq), ed), 'Entry updated.') && setEdit(null)}>Save</Button></>}>
