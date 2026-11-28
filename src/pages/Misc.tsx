@@ -20,7 +20,7 @@ export function Profile() {
       <PageHeader title="My profile" description="Your record comes from the city's Personnel Information System. Ask the system administrator to correct any detail." />
       <Panel pad={false} className="max-w-2xl">
         <dl className="divide-y divide-line">
-          {rows.map(([k, v]) => <div key={k} className="grid grid-cols-1 gap-0.5 px-4 py-3 sm:grid-cols-[200px_1fr]"><dt className="text-[13px] text-ink-mute">{k}</dt><dd className="text-sm">{v}</dd></div>)}
+          {rows.map(([k, v]) => <div key={k} className="grid grid-cols-1 gap-0.5 px-4 py-3 sm:grid-cols-[200px_1fr]"><dt className="text-[14px] text-ink-mute">{k}</dt><dd className="text-sm">{v}</dd></div>)}
         </dl>
       </Panel>
     </>

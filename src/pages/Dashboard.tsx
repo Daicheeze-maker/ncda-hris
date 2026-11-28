@@ -50,23 +50,23 @@ function MyWork({ db, me, compact }: { db: DB; me: Employee; compact: boolean })
         </div>
       )}
       <div className={`grid gap-5 ${counted.length ? 'lg:grid-cols-[1fr_360px]' : ''}`}>
-        {counted.length > 0 && <Panel title="My output this period" actions={<Link to="/my/output" className="text-[13px] text-brand-700 hover:underline">All entries</Link>}>
+        {counted.length > 0 && <Panel title="My output this period" actions={<Link to="/my/output" className="text-[14px] text-brand-700 hover:underline">All entries</Link>}>
           <div className="flex flex-col gap-5">{counted.map((t) => <TargetProgress key={t.id} db={db} t={t} />)}</div>
         </Panel>}
-        <Panel title="My IPCR" actions={<Link to="/my/ipcr" className="text-[13px] text-brand-700 hover:underline">Open</Link>}>
+        <Panel title="My IPCR" actions={<Link to="/my/ipcr" className="text-[14px] text-brand-700 hover:underline">Open</Link>}>
           {ipcr ? (
             <dl className="flex flex-col gap-2.5 text-sm">
               <div className="flex items-center justify-between"><dt className="text-ink-mute">Status</dt><dd><IpcrBadge status={ipcr.status} /></dd></div>
               <div className="flex items-center justify-between"><dt className="text-ink-mute">Self-rating</dt><dd className="num">{ipcr.status === 'Draft' ? '—' : fmt(r.self)}</dd></div>
               <div className="flex items-center justify-between"><dt className="text-ink-mute">Rating after review</dt><dd className="flex items-center gap-2"><span className="num">{ipcr.reviewedAt ? fmt(r.final) : '—'}</span>{ipcr.reviewedAt && <RatingBadge label={r.band?.label} score={r.band?.score} />}</dd></div>
               <div className="flex items-center justify-between"><dt className="text-ink-mute">Rater</dt><dd>{nameOf(db, me.supervisorId)}</dd></div>
-              {ipcr.status === 'Draft' && <p className="border-t border-line pt-2.5 text-[12.5px] text-ink-mute">Self-rating is done at the end of the period, from {fmtDate(p.end)}. You can save a draft any time.</p>}
+              {ipcr.status === 'Draft' && <p className="border-t border-line pt-2.5 text-[14px] text-ink-mute">Self-rating is done at the end of the period, from {fmtDate(p.end)}. You can save a draft any time.</p>}
             </dl>
           ) : <EmptyState title="No IPCR opened yet" />}
           {!compact && recent.length > 0 && (
             <div className="mt-4 border-t border-line pt-3">
-              <div className="mb-1.5 text-[12.5px] font-medium text-ink-mute">Recent entries</div>
-              <ul className="flex flex-col gap-1.5">{recent.map((l) => <li key={l.id} className="flex items-center justify-between text-[13px]"><span>{fmtDate(l.date)}</span><span className="flex items-center gap-2"><span className="num">{l.quantity}</span><LogBadge status={l.status} /></span></li>)}</ul>
+              <div className="mb-1.5 text-[14px] font-medium text-ink-mute">Recent entries</div>
+              <ul className="flex flex-col gap-1.5">{recent.map((l) => <li key={l.id} className="flex items-center justify-between text-[14px]"><span>{fmtDate(l.date)}</span><span className="flex items-center gap-2"><span className="num">{l.quantity}</span><LogBadge status={l.status} /></span></li>)}</ul>
             </div>
           )}
         </Panel>
@@ -104,9 +104,9 @@ function RaterDashboard({ db, me }: { db: DB; me: Employee }) {
       <div className="grid gap-5 lg:grid-cols-2">
         <Panel title={`Not logged for the night of ${fmtDate(yesterday())}`} pad={false}>
           {linePeople.length === 0 ? <EmptyState title="No one on your team logs daily output" /> : notLogged.length ? (
-            <ul className="divide-y divide-line">{notLogged.map((e) => <li key={e.id} className="flex items-center justify-between px-4 py-2.5 text-sm"><span>{e.name}</span><span className="text-[12.5px] text-ink-mute">{stopName(db, e.pitStopId)}</span></li>)}</ul>
+            <ul className="divide-y divide-line">{notLogged.map((e) => <li key={e.id} className="flex items-center justify-between px-4 py-2.5 text-sm"><span>{e.name}</span><span className="text-[14px] text-ink-mute">{stopName(db, e.pitStopId)}</span></li>)}</ul>
           ) : <EmptyState title="Everyone has logged">All {linePeople.length} workers logged output for that night.</EmptyState>}
-          <p className="border-t border-line px-4 py-2.5 text-[12.5px] text-ink-mute">A worker may have been off duty. Check the attendance record before following up.</p>
+          <p className="border-t border-line px-4 py-2.5 text-[14px] text-ink-mute">A worker may have been off duty. Check the attendance record before following up.</p>
         </Panel>
         <Panel title="Workers behind the target pace" pad={false}>
           <DataTable rows={behind.sort((a, b) => a.pace - b.pace)} rowKey={(x) => x.e.id} pageSize={6} mobileTitle={(x) => x.e.name} onRowClick={(x) => { const i = ipcrOf(db, x.e.id, p.id); if (i) nav(`/ipcr/${i.id}`); }}
@@ -128,7 +128,7 @@ function LineSummary({ db, me }: { db: DB; me: Employee }) {
   return (
     <Panel title="Lines" pad={false}>
       <DataTable rows={leaders} rowKey={(e) => e.id} mobileTitle={(e) => e.position} columns={[
-        { key: 'l', header: 'Line leader', cell: (e) => <div><div className="font-medium">{e.name}</div><div className="text-[12.5px] text-ink-mute">{e.position}</div></div>, hideOnMobile: true },
+        { key: 'l', header: 'Line leader', cell: (e) => <div><div className="font-medium">{e.name}</div><div className="text-[14px] text-ink-mute">{e.position}</div></div>, hideOnMobile: true },
         { key: 'w', header: 'Workers', cell: (e) => <span className="num">{directReports(db, e).length}</span>, className: 'text-right' },
         { key: 'p', header: 'Unconfirmed logs', cell: (e) => { const ids = new Set(directReports(db, e).map((x) => x.id)); const n = db.logs.filter((l) => l.status === 'Logged' && ids.has(l.employeeId)).length; return n ? <Badge tone="warn">{n}</Badge> : <span className="text-ink-mute">0</span>; } },
         { key: 'r', header: 'IPCRs waiting for review', cell: (e) => { const ids = new Set(directReports(db, e).map((x) => x.id)); return <span className="num">{db.ipcrs.filter((i) => i.status === 'For review' && ids.has(i.employeeId)).length}</span>; } },
@@ -159,18 +159,18 @@ function HeadDashboard({ db, me }: { db: DB; me: Employee }) {
         <div className="flex h-3 overflow-hidden rounded-sm bg-canvas" role="img" aria-label={pipeline.map((s) => `${s} ${by(s)}`).join(', ')}>
           {pipeline.map((s) => by(s) ? <div key={s} className={s === 'Approved' ? 'bg-ok-600' : s === 'Returned' ? 'bg-bad-600' : s === 'For approval' ? 'bg-warn-600' : s === 'For review' ? 'bg-brand-600' : 'bg-[#c9ced6]'} style={{ width: `${(by(s) / ips.length) * 100}%`, transition: 'width .7s ease-out' }} /> : null)}
         </div>
-        <ul className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 text-[13px] sm:grid-cols-5">{pipeline.map((s) => <li key={s} className="flex items-center justify-between gap-2"><IpcrBadge status={s} /><span className="num">{by(s)}</span></li>)}</ul>
-        <p className="mt-3 text-[12.5px] text-ink-mute">Of {ips.length} employees rated this period. Most self-ratings are expected after the period ends on {fmtDate(p.end)}.</p>
+        <ul className="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 text-[14px] sm:grid-cols-5">{pipeline.map((s) => <li key={s} className="flex items-center justify-between gap-2"><IpcrBadge status={s} /><span className="num">{by(s)}</span></li>)}</ul>
+        <p className="mt-3 text-[14px] text-ink-mute">Of {ips.length} employees rated this period. Most self-ratings are expected after the period ends on {fmtDate(p.end)}.</p>
       </Panel>
       <div className="grid gap-5 lg:grid-cols-2">
-        <Panel title="Waiting for your approval" pad={false} actions={<Link to="/approvals" className="text-[13px] text-brand-700 hover:underline">All</Link>}>
+        <Panel title="Waiting for your approval" pad={false} actions={<Link to="/approvals" className="text-[14px] text-brand-700 hover:underline">All</Link>}>
           {forApproval.length ? <ul className="divide-y divide-line">{forApproval.slice(0, 6).map((i) => { const r = ratingOf(db, i); return (
-            <li key={i.id}><Link to={`/ipcr/${i.id}`} className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-canvas"><span className="min-w-0"><span className="block truncate text-sm font-medium">{nameOf(db, i.employeeId)}</span><span className="block text-[12.5px] text-ink-mute">Reviewed by {nameOf(db, empById(db, i.employeeId)?.supervisorId)} · {fmtDate(i.reviewedAt)}</span></span><span className="flex shrink-0 items-center gap-2"><span className="num text-sm">{fmt(r.final)}</span><RatingBadge label={r.band?.label} score={r.band?.score} /><ArrowRight size={15} className="text-ink-mute" /></span></Link></li>); })}</ul>
+            <li key={i.id}><Link to={`/ipcr/${i.id}`} className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-canvas"><span className="min-w-0"><span className="block truncate text-sm font-medium">{nameOf(db, i.employeeId)}</span><span className="block text-[14px] text-ink-mute">Reviewed by {nameOf(db, empById(db, i.employeeId)?.supervisorId)} · {fmtDate(i.reviewedAt)}</span></span><span className="flex shrink-0 items-center gap-2"><span className="num text-sm">{fmt(r.final)}</span><RatingBadge label={r.band?.label} score={r.band?.score} /><ArrowRight size={15} className="text-ink-mute" /></span></Link></li>); })}</ul>
             : <EmptyState title="Nothing waiting for approval" />}
         </Panel>
-        <Panel title="Flagged ratings" pad={false} actions={<Link to="/reports" className="text-[13px] text-brand-700 hover:underline">Summary</Link>}>
+        <Panel title="Flagged ratings" pad={false} actions={<Link to="/reports" className="text-[14px] text-brand-700 hover:underline">Summary</Link>}>
           {flagged.length ? <ul className="divide-y divide-line">{flagged.map(({ e, f }) => (
-            <li key={e.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"><span className="min-w-0"><span className="block truncate font-medium">{e.name}</span><span className="block text-[12.5px] text-ink-mute">{e.position}</span></span><span className="flex shrink-0 flex-col items-end gap-1">{f.map((x) => <Badge key={x.kind} tone={x.kind === 'outstanding' ? 'ok' : 'bad'}>{x.text}</Badge>)}</span></li>
+            <li key={e.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"><span className="min-w-0"><span className="block truncate font-medium">{e.name}</span><span className="block text-[14px] text-ink-mute">{e.position}</span></span><span className="flex shrink-0 flex-col items-end gap-1">{f.map((x) => <Badge key={x.kind} tone={x.kind === 'outstanding' ? 'ok' : 'bad'}>{x.text}</Badge>)}</span></li>
           ))}</ul> : <EmptyState title="No flagged ratings">Low ratings, two low ratings in a row, and Outstanding ratings appear here after review.</EmptyState>}
         </Panel>
       </div>
@@ -191,9 +191,9 @@ function AdminDashboard({ db }: { db: DB }) {
         <Stat icon={<ShieldOff size={17} />} label="Deactivated accounts" value={off} to="/admin/accounts" />
       </StatRow>
       {noRater.length > 0 && <Notice tone="warn" title="Employees without a rater">{noRater.map((e) => e.name).join(', ')}. Assign a rater on the employee list.</Notice>}
-      <Panel title="Recent activity" pad={false} actions={<Link to="/admin/audit" className="text-[13px] text-brand-700 hover:underline">Activity log</Link>}>
+      <Panel title="Recent activity" pad={false} actions={<Link to="/admin/audit" className="text-[14px] text-brand-700 hover:underline">Activity log</Link>}>
         <ul className="divide-y divide-line">{db.audit.slice(0, 8).map((a) => (
-          <li key={a.id} className="grid gap-0.5 px-4 py-2.5 text-sm sm:grid-cols-[170px_1fr]"><span className="text-[12.5px] text-ink-mute">{fmtDateTime(a.at)}</span><span><span className="font-medium">{a.action}</span> <span className="text-ink-soft">· {nameOf(db, a.actorId)}</span></span></li>
+          <li key={a.id} className="grid gap-0.5 px-4 py-2.5 text-sm sm:grid-cols-[170px_1fr]"><span className="text-[14px] text-ink-mute">{fmtDateTime(a.at)}</span><span><span className="font-medium">{a.action}</span> <span className="text-ink-soft">· {nameOf(db, a.actorId)}</span></span></li>
         ))}</ul>
       </Panel>
     </>

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Minus, Plus, Check, Pencil } from 'lucide-react';
+import { Minus, Plus, Check, Pencil, CheckCircle2, Clock, Circle } from 'lucide-react';
 import { useDB } from '../services/store';
 import { useMe } from '../lib/session';
 import { editOwnLog, logOutput } from '../services/api';
@@ -33,18 +33,18 @@ export function TargetProgress({ db, t, compact }: { db: DB; t: Target; compact?
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div><span className="num text-[22px] text-ink">{total.toLocaleString()}</span> <span className="text-sm text-ink-soft">{t.unit} recorded</span></div>
-        <div className="text-[13px] text-ink-soft">Target for Satisfactory: <span className="num text-ink">{t.quantity?.toLocaleString()}</span></div>
+        <div className="text-[14px] text-ink-soft">Target for Satisfactory: <span className="num text-ink">{t.quantity?.toLocaleString()}</span></div>
       </div>
       <div className="relative mt-3 h-2.5 overflow-visible rounded-sm bg-canvas" role="img" aria-label={`${total} of ${t.quantity} ${t.unit}`}>
         <div className="h-full rounded-sm bg-gradient-to-r from-brand-700 to-brand-600 transition-[width] duration-700 ease-out" style={{ width: `${mounted ? pct : 0}%` }} />
         {marks.map((m) => <div key={m.s} className="absolute -top-1 h-[18px] w-px bg-ink-mute" style={{ left: `${m.left}%` }} />)}
       </div>
       {!compact && (
-        <div className="relative mt-1 h-4 text-[11px] text-ink-mute">
+        <div className="relative mt-1 h-4 text-[14px] text-ink-mute">
           {marks.map((m) => <span key={m.s} className="num absolute -translate-x-1/2" style={{ left: `${Math.min(m.left, 96)}%` }}>{m.s}</span>)}
         </div>
       )}
-      <dl className={`mt-2 grid gap-x-6 gap-y-1 text-[13px] ${compact ? 'grid-cols-1' : 'sm:grid-cols-3'}`}>
+      <dl className={`mt-2 grid gap-x-6 gap-y-1 text-[14px] ${compact ? 'grid-cols-1' : 'sm:grid-cols-3'}`}>
         <div><dt className="inline text-ink-mute">Confirmed by line leader: </dt><dd className="num inline">{confirmed.toLocaleString()}</dd></div>
         <div><dt className="inline text-ink-mute">Days elapsed: </dt><dd className="num inline">{prog.done} of {prog.total}</dd></div>
         <div><dt className="inline text-ink-mute">At this pace by {fmtDate(end)}: </dt><dd className="inline"><span className="num">{projected.toLocaleString()}</span>{band && <> · level {lvl} ({band.label})</>}</dd></div>
@@ -103,6 +103,14 @@ export function LogOutput() {
     }
   };
   const step = (d: number) => setQty(String(Math.max(0, (Number.isFinite(n) ? n : 0) + d)));
+  // the latest earlier entry for this output, offered as a one-tap starting value
+  const lastLog = db.logs.filter((l) => l.targetId === targetId && l.date < date).sort((a, b) => b.date.localeCompare(a.date))[0];
+  // status shown by icon shape as well as colour (WCAG 1.4.1)
+  const StatusIcon = ({ l, sel }: { l?: (typeof db.logs)[number]; sel?: boolean }) => !l
+    ? <Circle size={13} aria-hidden className={sel ? 'text-white/60' : 'text-ink-mute'} />
+    : l.status === 'Logged'
+      ? <Clock size={13} aria-hidden className={sel ? 'text-gold-300' : 'text-warn-600'} />
+      : <CheckCircle2 size={13} aria-hidden className={sel ? 'text-white' : 'text-ok-600'} />;
   const dayName = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString('en-PH', { weekday: 'short' });
   const dayNum = (d: string) => new Date(d + 'T00:00:00').getDate();
 
@@ -116,10 +124,10 @@ export function LogOutput() {
             {targets.length > 1 ? (
               <Field label="Output" htmlFor="t"><Select id="t" value={targetId} onChange={(e) => setTargetId(e.target.value)}>{targets.map((x) => <option key={x.id} value={x.id}>{x.output}</option>)}</Select></Field>
             ) : (
-              <div><div className="text-[13px] text-ink-mute">Output</div><div className="text-sm font-medium">{t?.output}</div><div className="text-[12.5px] text-ink-mute">Pit stop: {stopName(db, t?.pitStopId ?? null)}</div></div>
+              <div><div className="text-[14px] text-ink-mute">Output</div><div className="text-sm font-medium">{t?.output}</div><div className="text-[14px] text-ink-mute">Pit stop: {stopName(db, t?.pitStopId ?? null)}</div></div>
             )}
             <fieldset>
-              <legend className="mb-1.5 text-[13px] font-medium">Night of</legend>
+              <legend className="mb-1.5 text-[14px] font-medium">Night of</legend>
               <div className="grid grid-cols-7 gap-1.5">
                 {nights.map((d) => {
                   const l = logFor(d);
@@ -127,20 +135,20 @@ export function LogOutput() {
                   return (
                     <button key={d} type="button" onClick={() => setDate(d)} aria-pressed={sel}
                       className={cx('flex flex-col items-center rounded-md border py-1.5 transition-[background-color,border-color,transform] duration-150 active:scale-95', sel ? 'border-brand-700 bg-brand-700 text-white shadow-sm' : 'border-line bg-white hover:border-brand-600 hover:bg-brand-50')}>
-                      <span className={cx('text-[11px]', sel ? 'text-brand-100' : 'text-ink-mute')}>{dayName(d)}</span>
-                      <span className="num text-[15px] leading-tight">{dayNum(d)}</span>
-                      <span className={cx('mt-0.5 h-1.5 w-1.5 rounded-full', !l ? (sel ? 'bg-white/40' : 'bg-line') : l.status === 'Logged' ? 'bg-gold-400' : 'bg-ok-600')} />
+                      <span className={cx('text-[14px]', sel ? 'text-brand-100' : 'text-ink-mute')}>{dayName(d)}</span>
+                      <span className="num text-[16px] leading-tight">{dayNum(d)}</span>
+                      <span className="mt-0.5"><StatusIcon l={l} sel={sel} /></span>
                       {/* spoken name starts with the visible text (WCAG 2.5.3), then the date and status */}
                       <span className="sr-only">{`, ${fmtDate(d)}${l ? `, ${l.quantity} logged, ${l.status === 'Logged' ? 'awaiting confirmation' : l.status.toLowerCase()}` : ', not logged yet'}`}</span>
                     </button>
                   );
                 })}
               </div>
-              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-ink-mute">
-                <span className="inline-flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-line" /> not logged</span>
-                <span className="inline-flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-gold-400" /> waiting for line leader</span>
-                <span className="inline-flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-ok-600" /> confirmed</span>
-                <label className="ml-auto inline-flex items-center gap-1.5">Other date <Input type="date" aria-label="Pick another date" className="h-8 w-[150px] text-[12.5px] sm:h-8" value={date} max={today()} min={t?.from} onChange={(e) => e.target.value && setDate(e.target.value)} /></label>
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[14px] text-ink-soft">
+                <span className="inline-flex items-center gap-1"><StatusIcon /> not logged</span>
+                <span className="inline-flex items-center gap-1"><StatusIcon l={{ status: 'Logged' } as (typeof db.logs)[number]} /> waiting for line leader</span>
+                <span className="inline-flex items-center gap-1"><StatusIcon l={{ status: 'Confirmed' } as (typeof db.logs)[number]} /> confirmed</span>
+                <label className="ml-auto inline-flex items-center gap-1.5">Other date <Input type="date" aria-label="Pick another date" className="h-9 w-[160px] text-[14px] sm:h-9" value={date} max={today()} min={t?.from} onChange={(e) => e.target.value && setDate(e.target.value)} /></label>
               </div>
             </fieldset>
             {existing && !locked && <Notice tone="info">You already logged <b className="num">{existing.quantity}</b> {t?.unit} for {fmtDate(date)}. Saving will update that entry.</Notice>}
@@ -151,6 +159,15 @@ export function LogOutput() {
                 <Input id="q" inputMode="numeric" pattern="[0-9]*" disabled={locked} className="h-12 flex-1 text-center text-xl num" value={qty} onChange={(e) => setQty(e.target.value.replace(/[^0-9]/g, ''))} placeholder="0" />
                 <Button type="button" size="lg" aria-label="Increase by one" disabled={locked} onClick={() => step(1)} icon={<Plus size={18} />} />
               </div>
+              {!locked && (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <Button type="button" size="sm" onClick={() => step(5)}>+5</Button>
+                  <Button type="button" size="sm" onClick={() => step(10)}>+10</Button>
+                  {lastLog && !existing && qty === '' && (
+                    <Button type="button" size="sm" kind="ghost" onClick={() => setQty(String(lastLog.quantity))}>Same as {fmtDate(lastLog.date)} ({lastLog.quantity})</Button>
+                  )}
+                </div>
+              )}
             </Field>
             <label className="flex items-center gap-2.5 text-sm"><input type="checkbox" disabled={locked} className="h-5 w-5 accent-brand-700" checked={hasDelay} onChange={(e) => setHasDelay(e.target.checked)} /> The line was delayed by something outside my pit stop</label>
             {hasDelay && <Field label="What caused the delay" htmlFor="dl"><Textarea id="dl" disabled={locked} value={delay} onChange={(e) => setDelay(e.target.value)} placeholder="For example: power interruption, line stopped 30 minutes" /></Field>}
@@ -159,7 +176,7 @@ export function LogOutput() {
         </form>
         <div className="flex flex-col gap-5">
           {t && <Panel title="Progress this period"><TargetProgress db={db} t={t} /></Panel>}
-          <Panel title="Recent entries" actions={<Link to="/my/output" className="text-[13px] text-brand-700 hover:underline">All entries</Link>} pad={false}>
+          <Panel title="Recent entries" actions={<Link to="/my/output" className="text-[14px] text-brand-700 hover:underline">All entries</Link>} pad={false}>
             {recent.length ? (
               <ul className="divide-y divide-line">{recent.map((l) => (
                 <li key={l.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"><span>{fmtDate(l.date)}</span><span className="flex items-center gap-3"><span className="num">{l.quantity}</span><LogBadge status={l.status} /></span></li>
@@ -189,7 +206,7 @@ export function MyOutput() {
     { key: 'qty', header: 'Quantity', cell: (l) => <span className="num">{l.quantity}{l.originalQuantity != null && <span className="ml-1.5 text-ink-mute line-through">{l.originalQuantity}</span>}</span>, sort: (l) => l.quantity, className: 'text-right' },
     { key: 'status', header: 'Status', cell: (l) => <LogBadge status={l.status} />, sort: (l) => l.status },
     { key: 'by', header: 'Confirmed by', cell: (l) => (l.confirmedBy ? nameOf(db, l.confirmedBy) : '—'), hideOnMobile: true },
-    { key: 'note', header: 'Note', cell: (l) => <span className="text-[13px] text-ink-soft">{l.correctionReason ? `Corrected: ${l.correctionReason}` : l.delayNote ? `Delay: ${l.delayNote}` : '—'}</span> },
+    { key: 'note', header: 'Note', cell: (l) => <span className="text-[14px] text-ink-soft">{l.correctionReason ? `Corrected: ${l.correctionReason}` : l.delayNote ? `Delay: ${l.delayNote}` : '—'}</span> },
     { key: 'act', header: <span className="sr-only">Actions</span>, cell: (l) => l.status === 'Logged' ? <Button size="sm" kind="ghost" icon={<Pencil size={14} />} onClick={(e) => { e.stopPropagation(); setEdit(l); setEq(String(l.quantity)); setEd(l.delayNote ?? ''); }}>Edit</Button> : null, className: 'text-right' },
   ];
   return (
@@ -201,7 +218,7 @@ export function MyOutput() {
           <FilterBar>
             <Select aria-label="Status" className="sm:w-56" value={status} onChange={(e) => setStatus(e.target.value as typeof status)}><option value="all">All statuses</option><option value="Logged">Awaiting confirmation</option><option value="Confirmed">Confirmed</option><option value="Corrected">Corrected</option></Select>
             <Select aria-label="Month" className="sm:w-48" value={month} onChange={(e) => setMonth(e.target.value)}><option value="all">All months</option>{months.map((m) => <option key={m} value={m}>{new Date(m + '-01T00:00:00').toLocaleDateString('en-PH', { month: 'long', year: 'numeric' })}</option>)}</Select>
-            <span className="text-[13px] text-ink-mute sm:ml-auto">{rows.length} entries · <span className="num">{rows.reduce((s, l) => s + l.quantity, 0).toLocaleString()}</span> total</span>
+            <span className="text-[14px] text-ink-mute sm:ml-auto">{rows.length} entries · <span className="num">{rows.reduce((s, l) => s + l.quantity, 0).toLocaleString()}</span> total</span>
           </FilterBar>
           <DataTable rows={rows} columns={cols} rowKey={(l) => l.id} initialSort={{ key: 'date', dir: 'desc' }} mobileTitle={(l) => fmtDate(l.date)} empty={<EmptyState title="No entries match the filters" />} />
         </Panel>

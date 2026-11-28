@@ -53,14 +53,14 @@ export function AdminEmployees() {
         <FilterBar>
           <div className="relative sm:w-72"><Search size={15} className="absolute left-3 top-3 text-ink-mute" /><Input aria-label="Search" placeholder="Search name, PIS number, or position" className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} /></div>
           <Select aria-label="Section" className="sm:w-60" value={section} onChange={(e) => setSection(e.target.value)}><option value="all">All sections</option>{db.sections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>
-          <span className="text-[13px] text-ink-mute sm:ml-auto">{rows.length} of {db.employees.length} · {db.employees.filter((e) => e.active).length} active</span>
+          <span className="text-[14px] text-ink-mute sm:ml-auto">{rows.length} of {db.employees.length} · {db.employees.filter((e) => e.active).length} active</span>
         </FilterBar>
         <DataTable rows={rows} rowKey={(e) => e.id} pageSize={20} mobileTitle={(e) => e.name} initialSort={{ key: 'n', dir: 'asc' }} empty={<EmptyState title="No employees match" />}
           columns={[
-            { key: 'pis', header: 'PIS no.', cell: (e) => <span className="num text-[13px]">{e.pisNo}</span>, sort: (e) => e.pisNo },
-            { key: 'n', header: 'Name', cell: (e) => <div><div className="font-medium">{e.name}</div><div className="text-[12.5px] text-ink-mute">{e.position}</div></div>, sort: (e) => e.name, hideOnMobile: true },
-            { key: 's', header: 'Section · pit stop', cell: (e) => <span className="text-[13px]">{sectionName(db, e.sectionId)}{e.pitStopId && <span className="text-ink-mute"> · {stopName(db, e.pitStopId)}</span>}</span>, sort: (e) => e.sectionId },
-            { key: 'r', header: 'Rater', cell: (e) => <span className="text-[13px]">{nameOf(db, e.supervisorId)}</span>, hideOnMobile: true },
+            { key: 'pis', header: 'PIS no.', cell: (e) => <span className="num text-[14px]">{e.pisNo}</span>, sort: (e) => e.pisNo },
+            { key: 'n', header: 'Name', cell: (e) => <div><div className="font-medium">{e.name}</div><div className="text-[14px] text-ink-mute">{e.position}</div></div>, sort: (e) => e.name, hideOnMobile: true },
+            { key: 's', header: 'Section · pit stop', cell: (e) => <span className="text-[14px]">{sectionName(db, e.sectionId)}{e.pitStopId && <span className="text-ink-mute"> · {stopName(db, e.pitStopId)}</span>}</span>, sort: (e) => e.sectionId },
+            { key: 'r', header: 'Rater', cell: (e) => <span className="text-[14px]">{nameOf(db, e.supervisorId)}</span>, hideOnMobile: true },
             { key: 'src', header: 'Source', cell: (e) => <Badge tone={e.source === 'PIS import' ? 'info' : 'neutral'}>{e.source}</Badge> },
             { key: 'st', header: 'Status', cell: (e) => <Badge tone={e.active ? 'ok' : 'neutral'}>{e.active ? 'Active' : 'Inactive'}</Badge>, sort: (e) => (e.active ? 0 : 1) },
             { key: 'a', header: <span className="sr-only">Edit</span>, cell: (e) => <Button size="sm" kind="ghost" icon={<Pencil size={14} />} onClick={(ev) => { ev.stopPropagation(); setEdit({ e: { ...e }, isNew: false }); }}>Edit</Button>, className: 'text-right' },
@@ -73,10 +73,10 @@ export function AdminEmployees() {
           <p className="text-sm text-ink-soft">Rows with a PIS number already in the list update that employee; new PIS numbers are added as employees with an account. Raters and pit stops are set afterwards.</p>
           {imp?.errors.length ? <Notice tone="bad" title={`${imp.errors.length} row(s) will be skipped`}><ul className="list-disc pl-4">{imp.errors.slice(0, 8).map((x) => <li key={x}>{x}</li>)}</ul></Notice> : null}
           {imp?.rows.length ? (
-            <div className="max-h-64 overflow-auto rounded border border-line"><table className="w-full text-[13px]"><thead><tr className="bg-[#f8f9fa] text-left text-ink-soft"><th className="px-3 py-2">PIS no.</th><th className="px-3 py-2">Name</th><th className="px-3 py-2">Position</th><th className="px-3 py-2">Section</th><th className="px-3 py-2">Result</th></tr></thead>
+            <div className="max-h-64 overflow-auto rounded border border-line"><table className="w-full text-[14px]"><thead><tr className="bg-[#f8f9fa] text-left text-ink-soft"><th className="px-3 py-2">PIS no.</th><th className="px-3 py-2">Name</th><th className="px-3 py-2">Position</th><th className="px-3 py-2">Section</th><th className="px-3 py-2">Result</th></tr></thead>
               <tbody>{imp.rows.map((r) => <tr key={r.pisNo} className="border-t border-line"><td className="num px-3 py-1.5">{r.pisNo}</td><td className="px-3 py-1.5">{r.name}</td><td className="px-3 py-1.5">{r.position}</td><td className="px-3 py-1.5">{sectionName(db, r.sectionId)}</td><td className="px-3 py-1.5">{db.employees.some((e) => e.pisNo === r.pisNo) ? <Badge tone="info">Update</Badge> : <Badge tone="ok">New</Badge>}</td></tr>)}</tbody></table></div>
           ) : <EmptyState title="No valid rows found" />}
-          <p className="text-[12.5px] text-ink-mute">Expected columns: PIS number, Name, Position, Section (as named in Sections and pit stops). The city IT unit can export the employee number, name, position, section or assignment, and employment status from the PIS, after the Data Privacy Officer approves; encoding the list by hand also needs approval first. The City HRMO keeps the list up to date (office head, 25 Nov 2026).</p>
+          <p className="text-[14px] text-ink-mute">Expected columns: PIS number, Name, Position, Section (as named in Sections and pit stops). The city IT unit can export the employee number, name, position, section or assignment, and employment status from the PIS, after the Data Privacy Officer approves; encoding the list by hand also needs approval first. The City HRMO keeps the list up to date (office head, 25 Nov 2026).</p>
         </div>
       </Dialog>
     </>
@@ -119,7 +119,7 @@ export function AdminAccounts() {
         crumbs={[{ label: 'Administration' }, { label: 'Accounts and roles' }]} />
       <div className="flex flex-col gap-5">
         <Panel title="What each role can do" pad={false}>
-          <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-[13px]">
+          <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-[14px]">
             <thead><tr className="border-b border-line bg-[#f8f9fa] text-left text-ink-soft"><th className="px-3 py-2 font-semibold">Function</th>{ROLES.map((r) => <th key={r} className="px-3 py-2 font-semibold">{ROLE_LABEL[r]}</th>)}</tr></thead>
             <tbody>{[
               ['Log own output, confirm targets, self-rate', [1, 1, 1, 0, 1]],
@@ -130,7 +130,7 @@ export function AdminAccounts() {
               ['Employee list, accounts, rating rules', [0, 0, 0, 0, 1]],
             ].map(([f, v]) => <tr key={f as string} className="border-b border-line last:border-0"><td className="px-3 py-2">{f as string}</td>{(v as number[]).map((x, i) => <td key={i} className="px-3 py-2">{x ? <Badge tone="ok">Yes</Badge> : <span className="text-ink-mute">—</span>}</td>)}</tr>)}</tbody>
           </table></div>
-          <p className="border-t border-line px-4 py-2.5 text-[12.5px] text-ink-mute">Line leaders, the slaughter master, and the office head review only the employees assigned to them as rater. These checks must also be enforced by the server.</p>
+          <p className="border-t border-line px-4 py-2.5 text-[14px] text-ink-mute">Line leaders, the slaughter master, and the office head review only the employees assigned to them as rater. These checks must also be enforced by the server.</p>
         </Panel>
         <Panel pad={false}>
           <FilterBar>
@@ -139,11 +139,11 @@ export function AdminAccounts() {
           </FilterBar>
           <DataTable rows={rows} rowKey={(a) => a.employeeId} pageSize={20} mobileTitle={(a) => nameOf(db, a.employeeId)} initialSort={{ key: 'n', dir: 'asc' }}
             columns={[
-              { key: 'u', header: 'Username', cell: (a) => <span className="num text-[13px]">{a.username}</span>, sort: (a) => a.username },
+              { key: 'u', header: 'Username', cell: (a) => <span className="num text-[14px]">{a.username}</span>, sort: (a) => a.username },
               { key: 'n', header: 'Name', cell: (a) => nameOf(db, a.employeeId), sort: (a) => nameOf(db, a.employeeId), hideOnMobile: true },
-              { key: 'r', header: 'Role', cell: (a) => <Select aria-label={`Role of ${a.username}`} className="h-8 w-48 text-[13px]" value={a.role} disabled={a.employeeId === me.id} onChange={(e) => run(() => setAccount(a.employeeId, { role: e.target.value as Role }), 'Role changed.')}>{ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</Select> },
+              { key: 'r', header: 'Role', cell: (a) => <Select aria-label={`Role of ${a.username}`} className="h-8 w-48 text-[14px]" value={a.role} disabled={a.employeeId === me.id} onChange={(e) => run(() => setAccount(a.employeeId, { role: e.target.value as Role }), 'Role changed.')}>{ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</Select> },
               { key: 's', header: 'Status', cell: (a) => <Badge tone={a.active ? 'ok' : 'neutral'}>{a.active ? 'Active' : 'Deactivated'}</Badge>, sort: (a) => (a.active ? 0 : 1) },
-              { key: 'x', header: <span className="sr-only">Action</span>, className: 'text-right', cell: (a) => a.employeeId === me.id ? <span className="text-[12.5px] text-ink-mute">You</span> : <Button size="sm" kind={a.active ? 'ghost' : 'secondary'} onClick={() => setAsk({ id: a.employeeId, active: !a.active })}>{a.active ? 'Deactivate' : 'Reactivate'}</Button> },
+              { key: 'x', header: <span className="sr-only">Action</span>, className: 'text-right', cell: (a) => a.employeeId === me.id ? <span className="text-[14px] text-ink-mute">You</span> : <Button size="sm" kind={a.active ? 'ghost' : 'secondary'} onClick={() => setAsk({ id: a.employeeId, active: !a.active })}>{a.active ? 'Deactivate' : 'Reactivate'}</Button> },
             ]} />
         </Panel>
       </div>
@@ -172,7 +172,7 @@ export function AdminStructure() {
           return (
             <Panel key={s.id} title={<span className="flex items-center gap-2">{s.name}<Badge tone={s.floor ? 'info' : 'neutral'}>{s.floor ? 'Slaughter floor' : 'Office'}</Badge></span>}
               actions={<><Button size="sm" kind="ghost" icon={<Pencil size={14} />} onClick={() => setSec({ ...s })}>Edit</Button><Button size="sm" kind="ghost" icon={<Plus size={14} />} onClick={() => setStop({ id: '', sectionId: s.id, name: '', order: stops.length + 1 })}>Pit stop</Button></>}>
-              <div className="mb-2 text-[12.5px] text-ink-mute">{db.employees.filter((e) => e.sectionId === s.id && e.active).length} active employees</div>
+              <div className="mb-2 text-[14px] text-ink-mute">{db.employees.filter((e) => e.sectionId === s.id && e.active).length} active employees</div>
               {stops.length ? (
                 <ol className="divide-y divide-line rounded border border-line">{stops.map((p) => (
                   <li key={p.id} className="flex items-center justify-between gap-2 px-3 py-2 text-sm"><span><span className="num mr-2 text-ink-mute">{p.order}</span>{p.name}</span>
@@ -218,12 +218,12 @@ export function AdminPeriods() {
         <Panel title="Rating periods" pad={false} actions={<Button size="sm" icon={<Plus size={14} />} onClick={() => run(() => addPeriod(), 'Next period added.')}>Add next period</Button>}>
           <ul className="divide-y divide-line">{periods.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-3">
-              <div><div className="text-sm font-medium">{p.label}</div><div className="text-[12.5px] text-ink-mute">{fmtDate(p.start)} to {fmtDate(p.end)}{db.settings.currentPeriodId === p.id && ' · current'}</div></div>
+              <div><div className="text-sm font-medium">{p.label}</div><div className="text-[14px] text-ink-mute">{fmtDate(p.start)} to {fmtDate(p.end)}{db.settings.currentPeriodId === p.id && ' · current'}</div></div>
               <div className="flex items-center gap-2"><Badge tone={p.status === 'Open' ? 'ok' : 'neutral'}>{p.status}</Badge>
                 <Button size="sm" kind="ghost" onClick={() => setAsk({ id: p.id, status: p.status === 'Open' ? 'Closed' : 'Open' })}>{p.status === 'Open' ? 'Close' : 'Open'}</Button></div>
             </li>
           ))}</ul>
-          <p className="border-t border-line px-4 py-2.5 text-[12.5px] text-ink-mute">Opening a period makes it the current one. Employees cannot log output in a closed period.</p>
+          <p className="border-t border-line px-4 py-2.5 text-[14px] text-ink-mute">Opening a period makes it the current one. Employees cannot log output in a closed period.</p>
         </Panel>
         <Panel title="Adjectival rating ranges">
           <Notice tone="warn">Lowest average for each rating as given by the office head on 25 Nov 2026: Outstanding 5, Very Satisfactory 4, Satisfactory 3, Unsatisfactory 2, Poor 1. How an average between two levels (for example 4.6) is converted is still to be confirmed.</Notice>
@@ -234,10 +234,10 @@ export function AdminPeriods() {
                 <Input aria-label={`${b.label} from`} inputMode="decimal" className="num h-9" value={b.min} disabled={b.score === 1} onChange={(e) => setBands((xs) => xs.map((x, k) => (k === i ? { ...x, min: Number(e.target.value) } : x)))} />
               </div>
             ))}
-            <p className="text-[12.5px] text-ink-mute">Each number is the lowest average for that rating.</p>
+            <p className="text-[14px] text-ink-mute">Each number is the lowest average for that rating.</p>
           </div>
           <div className="mt-4 border-t border-line pt-4">
-            <div className="mb-2 text-[13px] font-medium">OPCR weights (%)</div>
+            <div className="mb-2 text-[14px] font-medium">OPCR weights (%)</div>
             <div className="grid grid-cols-3 gap-3">
               {(['core', 'support', 'admin'] as const).map((k) => <Field key={k} label={k === 'core' ? 'Core' : k === 'support' ? 'Support' : 'Administration'} htmlFor={`w${k}`}><Input id={`w${k}`} inputMode="numeric" className="num" value={w[k]} onChange={(e) => setW((x) => ({ ...x, [k]: Number(e.target.value.replace(/\D/g, '')) || 0 }))} /></Field>)}
             </div>

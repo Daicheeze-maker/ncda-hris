@@ -8,7 +8,13 @@ import { Badge, IpcrBadge, Panel, RatingBadge } from './ui';
 
 export function QetCell({ q, dims }: { q: QET | null; dims: Dim[] }) {
   if (!q || dims.some((d) => !q[d])) return <span className="text-ink-mute">—</span>;
-  return <span className="num whitespace-nowrap">{dims.map((d) => `${d.toUpperCase()}${q[d]}`).join(' ')} <span className="text-ink-mute">·</span> {fmt(lineAverage(q, dims))}</span>;
+  // the average first, then each score spelled out (no "Q4 E4 T4" code to decode)
+  return (
+    <span className="flex flex-col">
+      <span className="num font-semibold">{fmt(lineAverage(q, dims))}</span>
+      <span className="text-[14px] text-ink-soft">{dims.map((d) => `${DIM_LABEL[d]} ${q[d]}`).join(' · ')}</span>
+    </span>
+  );
 }
 
 export function IpcrHeader({ db, ipcr, extra }: { db: DB; ipcr: Ipcr; extra?: ReactNode }) {
@@ -18,11 +24,11 @@ export function IpcrHeader({ db, ipcr, extra }: { db: DB; ipcr: Ipcr; extra?: Re
   return (
     <div className="grid gap-px overflow-hidden rounded border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
       {[
-        ['Employee', <><div className="font-medium">{e.name}</div><div className="text-[12.5px] text-ink-mute">{e.position} · {sectionName(db, e.sectionId)}</div></>],
-        ['Rating period', <><div>{p.label}</div><div className="text-[12.5px] text-ink-mute">Rater: {nameOf(db, e.supervisorId)}</div></>],
-        ['Status', <><IpcrBadge status={ipcr.status} />{ipcr.status === 'Approved' && <div className="mt-1 text-[12.5px] text-ink-mute">{fmtDate(ipcr.approvedAt)}</div>}</>],
-        ['Rating', ipcr.status === 'Draft' ? <span className="text-sm text-ink-mute">Not yet submitted</span> : <div className="flex flex-wrap items-center gap-2"><span className="num text-lg">{fmt(r.final)}</span><RatingBadge label={r.band?.label} score={r.band?.score} />{ipcr.status !== 'Approved' && <span className="w-full text-[12px] text-ink-mute">Provisional until approved</span>}</div>],
-      ].map(([k, v], i) => <div key={i} className="bg-white px-4 py-3"><div className="mb-1 text-[12px] font-medium text-ink-mute">{k}</div><div className="text-sm">{v}</div></div>)}
+        ['Employee', <><div className="font-medium">{e.name}</div><div className="text-[14px] text-ink-mute">{e.position} · {sectionName(db, e.sectionId)}</div></>],
+        ['Rating period', <><div>{p.label}</div><div className="text-[14px] text-ink-mute">Rater: {nameOf(db, e.supervisorId)}</div></>],
+        ['Status', <><IpcrBadge status={ipcr.status} />{ipcr.status === 'Approved' && <div className="mt-1 text-[14px] text-ink-mute">{fmtDate(ipcr.approvedAt)}</div>}</>],
+        ['Rating', ipcr.status === 'Draft' ? <span className="text-sm text-ink-mute">Not yet submitted</span> : <div className="flex flex-wrap items-center gap-2"><span className="num text-lg">{fmt(r.final)}</span><RatingBadge label={r.band?.label} score={r.band?.score} />{ipcr.status !== 'Approved' && <span className="w-full text-[14px] text-ink-mute">Provisional until approved</span>}</div>],
+      ].map(([k, v], i) => <div key={i} className="bg-white px-4 py-3"><div className="mb-1 text-[14px] font-medium text-ink-mute">{k}</div><div className="text-sm">{v}</div></div>)}
       {extra}
     </div>
   );
@@ -35,7 +41,7 @@ export function IpcrLines({ db, ipcr }: { db: DB; ipcr: Ipcr }) {
     <Panel title="Outputs and ratings" pad={false}>
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full text-sm">
-          <thead><tr className="border-b border-line bg-[#f8f9fa] text-left text-[12.5px] text-ink-soft">
+          <thead><tr className="border-b border-line bg-[#f8f9fa] text-left text-[14px] text-ink-soft">
             <th className="px-3 py-2.5 font-semibold">Output and success indicator</th><th className="px-3 py-2.5 font-semibold">Actual accomplishment</th>
             <th className="px-3 py-2.5 font-semibold">Self-rating</th>{showRater && <th className="px-3 py-2.5 font-semibold">Rater</th>}<th className="px-3 py-2.5 font-semibold">Counts</th>
           </tr></thead>
@@ -47,7 +53,7 @@ export function IpcrLines({ db, ipcr }: { db: DB; ipcr: Ipcr }) {
                   <td className="px-3 py-3"><TargetSummary db={db} t={t} /></td>
                   <td className="px-3 py-3 text-ink-soft">{l.actual || '—'}</td>
                   <td className="px-3 py-3"><QetCell q={l.self} dims={t.dims} /></td>
-                  {showRater && <td className="px-3 py-3"><QetCell q={l.supervisor} dims={t.dims} />{l.reason && <div className="mt-1 max-w-[260px] text-[12.5px] text-ink-soft">Reason: {l.reason}</div>}</td>}
+                  {showRater && <td className="px-3 py-3"><QetCell q={l.supervisor} dims={t.dims} />{l.reason && <div className="mt-1 max-w-[260px] text-[14px] text-ink-soft">Reason: {l.reason}</div>}</td>}
                   <td className="px-3 py-3"><QetCell q={ipcr.status === 'Draft' ? null : finalQET(l)} dims={t.dims} /></td>
                 </tr>
               );
@@ -61,7 +67,7 @@ export function IpcrLines({ db, ipcr }: { db: DB; ipcr: Ipcr }) {
           return (
             <li key={l.targetId} className="px-4 py-3 text-sm">
               <TargetSummary db={db} t={t} />
-              <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px]">
+              <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[14px]">
                 <dt className="text-ink-mute">Actual</dt><dd>{l.actual || '—'}</dd>
                 <dt className="text-ink-mute">Self-rating</dt><dd><QetCell q={l.self} dims={t.dims} /></dd>
                 {l.supervisor && <><dt className="text-ink-mute">Rater</dt><dd><QetCell q={l.supervisor} dims={t.dims} />{l.reason && <div className="text-ink-soft">Reason: {l.reason}</div>}</dd></>}
@@ -71,7 +77,7 @@ export function IpcrLines({ db, ipcr }: { db: DB; ipcr: Ipcr }) {
           );
         })}
       </ul>
-      <div className="border-t border-line px-4 py-2.5 text-[12.5px] text-ink-mute">Q quality · E efficiency · T timeliness. Each output is the average of its scores; the IPCR rating is the average of the outputs. The self-rating is kept as submitted; the rater's rating counts once the IPCR is reviewed.</div>
+      <div className="border-t border-line px-4 py-2.5 text-[14px] text-ink-soft">Each output is the average of its scores; the IPCR rating is the average of the outputs. The self-rating is kept as submitted; the rater's rating counts once the IPCR is reviewed.</div>
     </Panel>
   );
 }
@@ -81,12 +87,12 @@ export function TargetSummary({ db, t }: { db: DB; t: Target }) {
   return (
     <div>
       <div className="font-medium text-ink">{t.output}</div>
-      <div className="mt-0.5 text-[12.5px] text-ink-mute">
+      <div className="mt-0.5 text-[14px] text-ink-mute">
         {t.unit ? <>Target <span className="num">{t.quantity?.toLocaleString()}</span> {t.unit} · recorded <span className="num">{totalOutput(db, t).toLocaleString()}</span></> : 'Rated from section records'}
         {t.pitStopId && <> · {stopName(db, t.pitStopId)}</>}
         {(t.to || t.from !== db.periods.find((p) => p.id === t.periodId)?.start) && <> · {fmtDate(t.from)} to {fmtDate(t.to ?? db.periods.find((p) => p.id === t.periodId)?.end)}</>}
       </div>
-      {prog ? <div className="mt-0.5 text-[12px] text-ink-mute">OPCR: {prog.name} ({CATEGORY_LABEL[prog.category]})</div> : <div className="mt-1"><Badge tone="warn">Not linked to an OPCR program</Badge></div>}
+      {prog ? <div className="mt-0.5 text-[14px] text-ink-mute">OPCR: {prog.name} ({CATEGORY_LABEL[prog.category]})</div> : <div className="mt-1"><Badge tone="warn">Not linked to an OPCR program</Badge></div>}
     </div>
   );
 }
@@ -95,7 +101,7 @@ export function TargetSummary({ db, t }: { db: DB; t: Target }) {
 export function Rubric({ t }: { t: Target }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[520px] text-[12.5px]">
+      <table className="w-full min-w-[520px] text-[14px]">
         <thead><tr className="text-left text-ink-mute"><th className="w-24 py-1.5 pr-3 font-medium">Dimension</th>{[5, 4, 3, 2, 1].map((n) => <th key={n} className="py-1.5 pr-3 font-medium"><span className="num">{n}</span></th>)}</tr></thead>
         <tbody>
           {t.dims.map((d) => (
@@ -122,8 +128,8 @@ export function IpcrHistory({ db, ipcr }: { db: DB; ipcr: Ipcr }) {
             <li key={i} className="mb-3 ml-4 last:mb-0">
               <span className="absolute -left-[5px] mt-1.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-brand-600" />
               <div className="text-sm font-medium">{h.action}</div>
-              <div className="text-[12.5px] text-ink-mute">{nameOf(db, h.by)} · {fmtDateTime(h.at)}</div>
-              {h.remarks && <div className="mt-1 text-[13px] text-ink-soft">“{h.remarks}”</div>}
+              <div className="text-[14px] text-ink-mute">{nameOf(db, h.by)} · {fmtDateTime(h.at)}</div>
+              {h.remarks && <div className="mt-1 text-[14px] text-ink-soft">“{h.remarks}”</div>}
             </li>
           ))}
         </ol>
@@ -136,7 +142,7 @@ export function RemarksBlock({ ipcr }: { ipcr: Ipcr }) {
   const rows = [['Employee', ipcr.employeeRemarks], ['Rater', ipcr.raterRemarks], ['Approving officer', ipcr.approverRemarks]].filter(([, v]) => v);
   if (!rows.length) return null;
   return (
-    <Panel title="Remarks"><dl className="flex flex-col gap-2 text-sm">{rows.map(([k, v]) => <div key={k}><dt className="text-[12.5px] text-ink-mute">{k}</dt><dd>{v}</dd></div>)}</dl></Panel>
+    <Panel title="Remarks"><dl className="flex flex-col gap-2 text-sm">{rows.map(([k, v]) => <div key={k}><dt className="text-[14px] text-ink-mute">{k}</dt><dd>{v}</dd></div>)}</dl></Panel>
   );
 }
 
@@ -157,8 +163,8 @@ export function IpcrSteps({ ipcr }: { ipcr: Ipcr }) {
       {STEPS.map((s, i) => (
         <li key={s.key} aria-current={i === at ? 'step' : undefined} className="min-w-0">
           <div className={`h-1.5 rounded-full transition-colors duration-500 ${i < at || at === 3 ? 'bg-brand-600' : i === at ? 'bg-gold-400' : 'bg-line'}`} />
-          <div className={`mt-1.5 truncate text-[12px] ${i === at ? 'font-semibold text-ink' : 'text-ink-mute'}`}>{s.label}</div>
-          {s.who && <div className="hidden truncate text-[11.5px] text-ink-mute sm:block">{i === at && at < 3 ? `Waiting for: ${s.who}` : s.who}</div>}
+          <div className={`mt-1.5 truncate text-[14px] ${i === at ? 'font-semibold text-ink' : 'text-ink-mute'}`}>{s.label}</div>
+          {s.who && <div className="hidden truncate text-[14px] text-ink-mute sm:block">{i === at && at < 3 ? `Waiting for: ${s.who}` : s.who}</div>}
         </li>
       ))}
     </ol>

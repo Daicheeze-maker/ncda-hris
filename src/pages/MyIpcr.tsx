@@ -57,7 +57,7 @@ export function MyIpcr() {
               return (
                 <Panel key={l.targetId}>
                   <TargetSummary db={db} t={t} />
-                  <button className="mt-3 flex items-center gap-1 text-[13px] font-medium text-brand-700" onClick={() => setOpen((o) => ({ ...o, [t.id]: !o[t.id] }))} aria-expanded={!!open[t.id]}>
+                  <button className="mt-3 flex items-center gap-1 text-[14px] font-medium text-brand-700" onClick={() => setOpen((o) => ({ ...o, [t.id]: !o[t.id] }))} aria-expanded={!!open[t.id]}>
                     {open[t.id] ? <ChevronDown size={15} /> : <ChevronRight size={15} />} Descriptors for each rating
                   </button>
                   {open[t.id] && <div className="mt-2 rounded border border-line p-3"><Rubric t={t} /></div>}
@@ -68,11 +68,11 @@ export function MyIpcr() {
                     <div className="flex flex-col gap-3">
                       {t.dims.map((k: Dim) => (
                         <div key={k} className="flex items-start justify-between gap-4">
-                          <span className="w-24 pt-2.5 text-[13px] font-medium sm:pt-2">{DIM_LABEL[k]}</span>
+                          <span className="w-24 pt-2.5 text-[14px] font-medium sm:pt-2">{DIM_LABEL[k]}</span>
                           <ScoreInput label={`${DIM_LABEL[k]} self-rating`} value={d.self[k]} descriptors={t.descriptors[k]} onChange={(v: Score) => set({ self: { ...d.self, [k]: v } })} />
                         </div>
                       ))}
-                      {lvl && <p className="text-[12.5px] text-ink-mute">Your recorded output so far matches efficiency level <span className="num">{lvl}</span> on the target matrix.</p>}
+                      {lvl && <p className="text-[14px] text-ink-mute">Your recorded output so far matches efficiency level <span className="num">{lvl}</span> on the target matrix.</p>}
                     </div>
                   </div>
                 </Panel>
@@ -87,7 +87,7 @@ export function MyIpcr() {
                   <Button kind="primary" icon={<Send size={16} />} disabled={!complete} onClick={() => setAsk(true)}>Submit to rater</Button>
                 </div>
               </div>
-              {!complete && <p className="mt-2 text-right text-[12.5px] text-ink-mute">Enter the accomplishment and all ratings to submit.</p>}
+              {!complete && <p className="mt-2 text-right text-[14px] text-ink-mute">Enter the accomplishment and all ratings to submit.</p>}
             </Panel>
           </>
         ) : (
@@ -107,7 +107,7 @@ export function MyIpcr() {
               { key: 'p', header: 'Period', cell: (i) => <Link className="text-brand-700 hover:underline" to={`/ipcr/${i.id}`}>{db.periods.find((x) => x.id === i.periodId)?.label}</Link>, hideOnMobile: true },
               { key: 's', header: 'Status', cell: (i) => <IpcrBadge status={i.status} /> },
               { key: 'r', header: 'Final rating', cell: (i) => { const r = ratingOf(db, i); return <span className="flex items-center gap-2"><span className="num">{fmt(r.final)}</span><RatingBadge label={r.band?.label} score={r.band?.score} /></span>; } },
-              { key: 'v', header: <span className="sr-only">Open</span>, cell: (i) => <Link className="text-[13px] text-brand-700 hover:underline" to={`/ipcr/${i.id}`}>View</Link>, className: 'text-right' },
+              { key: 'v', header: <span className="sr-only">Open</span>, cell: (i) => <Link className="text-[14px] text-brand-700 hover:underline" to={`/ipcr/${i.id}`}>View</Link>, className: 'text-right' },
             ]} />
         </Panel>
       </div>
@@ -138,17 +138,17 @@ function SubmittedCard({ ipcr, rater, self, selfBand }: { ipcr: Ipcr; rater: str
         </div>
         {self != null && (
           <div className="rounded-md border border-[#cfe3d6] bg-white px-4 py-2.5 text-center">
-            <div className="text-[11.5px] font-medium text-ink-mute">Your self-rating</div>
+            <div className="text-[14px] font-medium text-ink-mute">Your self-rating</div>
             <div className="num text-2xl text-ink">{self.toFixed(2)}</div>
-            {selfBand && <div className="text-[12px] font-medium text-ok-700">{selfBand}</div>}
+            {selfBand && <div className="text-[14px] font-medium text-ok-700">{selfBand}</div>}
           </div>
         )}
       </div>
       <ol className="stagger grid gap-0 sm:grid-cols-4">
         {steps.map((st, i) => (
           <li key={i} className="flex gap-3 border-t border-line px-5 py-3.5 sm:border-l sm:first:border-l-0">
-            <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold ${st.state === 'done' ? 'bg-ok-600 text-white' : st.state === 'now' ? 'bg-gold-400 text-brand-900' : 'bg-canvas text-ink-mute'}`}>{st.state === 'done' ? <Check size={14} strokeWidth={3} /> : i + 1}</span>
-            <span><span className={`block text-sm ${st.state === 'next' ? 'text-ink-soft' : 'font-medium text-ink'}`}>{st.label}</span><span className="block text-[12.5px] text-ink-mute">{st.note}</span></span>
+            <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[14px] font-semibold ${st.state === 'done' ? 'bg-ok-600 text-white' : st.state === 'now' ? 'bg-gold-400 text-brand-900' : 'bg-canvas text-ink-mute'}`}>{st.state === 'done' ? <Check size={14} strokeWidth={3} /> : i + 1}</span>
+            <span><span className={`block text-sm ${st.state === 'next' ? 'text-ink-soft' : 'font-medium text-ink'}`}>{st.label}</span><span className="block text-[14px] text-ink-mute">{st.note}</span></span>
           </li>
         ))}
       </ol>

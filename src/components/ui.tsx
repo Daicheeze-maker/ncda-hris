@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useId, useRef, useState, type But
 import { Link } from 'react-router-dom';
 import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Inbox, X } from 'lucide-react';
 import type { IpcrStatus, LogStatus } from '../lib/types';
+import { getDB, restoreDB } from '../services/store';
 
 export const cx = (...xs: (string | false | null | undefined)[]) => xs.filter(Boolean).join(' ');
 
@@ -17,7 +18,7 @@ const BTN: Record<BtnKind, string> = {
 };
 export function Button({ kind = 'secondary', size = 'md', icon, children, className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { kind?: BtnKind; size?: 'sm' | 'md' | 'lg'; icon?: ReactNode }) {
   return (
-    <button {...p} className={cx('inline-flex items-center justify-center gap-2 rounded font-medium whitespace-nowrap transition-[background-color,border-color,box-shadow,transform] duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100', size === 'sm' ? 'h-9 px-3 text-[13px] sm:h-8' : size === 'lg' ? 'h-12 px-5 text-base' : 'h-11 px-4 text-sm sm:h-10', BTN[kind], className)}>
+    <button {...p} className={cx('inline-flex items-center justify-center gap-2 rounded font-medium whitespace-nowrap transition-[background-color,border-color,box-shadow,transform] duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100', size === 'sm' ? 'h-9 px-3 text-[14px] sm:h-8' : size === 'lg' ? 'h-12 px-5 text-base' : 'h-11 px-4 text-sm sm:h-10', BTN[kind], className)}>
       {icon}{children}
     </button>
   );
@@ -27,9 +28,9 @@ export function Button({ kind = 'secondary', size = 'md', icon, children, classN
 export function Field({ label, hint, error, children, required, htmlFor }: { label: string; hint?: ReactNode; error?: string | null; children: ReactNode; required?: boolean; htmlFor?: string }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={htmlFor} className="text-[13px] font-medium text-ink">{label}{required && <span className="text-bad-600" aria-hidden> *</span>}</label>
+      <label htmlFor={htmlFor} className="text-[14px] font-medium text-ink">{label}{required && <span className="text-bad-600" aria-hidden> *</span>}</label>
       {children}
-      {error ? <p className="text-[12.5px] text-bad-700" role="alert">{error}</p> : hint ? <p className="text-[12.5px] text-ink-mute">{hint}</p> : null}
+      {error ? <p className="text-[14px] text-bad-700" role="alert">{error}</p> : hint ? <p className="text-[14px] text-ink-mute">{hint}</p> : null}
     </div>
   );
 }
@@ -44,7 +45,7 @@ export function PageHeader({ title, description, crumbs, actions }: { title: str
     <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
       <div className="min-w-0">
         {crumbs && (
-          <nav aria-label="Breadcrumb" className="mb-1.5 flex flex-wrap items-center gap-1 text-[12.5px] text-ink-mute">
+          <nav aria-label="Breadcrumb" className="mb-1.5 flex flex-wrap items-center gap-1 text-[14px] text-ink-mute">
             {crumbs.map((c, i) => (
               <span key={i} className="flex items-center gap-1">
                 {i > 0 && <span aria-hidden>/</span>}
@@ -111,13 +112,13 @@ export function Stat({ label, value, note, tone, to, icon }: { label: string; va
   const body = (
     <>
       <div className="flex items-start justify-between gap-2">
-        <div className="text-[12.5px] font-medium text-ink-soft">{label}</div>
+        <div className="text-[14px] font-medium text-ink-soft">{label}</div>
         {icon && <span className={cx('flex h-8 w-8 shrink-0 items-center justify-center rounded-md', tone === 'warn' ? 'bg-warn-50 text-warn-700' : tone === 'bad' ? 'bg-bad-50 text-bad-700' : tone === 'ok' ? 'bg-ok-50 text-ok-700' : 'bg-brand-50 text-brand-700')}>{icon}</span>}
       </div>
       <div className={cx('mt-1 font-mono text-[26px] leading-none', tone === 'warn' ? 'text-warn-700' : tone === 'bad' ? 'text-bad-700' : tone === 'ok' ? 'text-ok-700' : 'text-ink')}>
         {numeric != null ? <CountUp value={numeric} decimals={decimals} /> : value}
       </div>
-      {note && <div className="mt-1.5 text-[12.5px] text-ink-mute">{note}</div>}
+      {note && <div className="mt-1.5 text-[14px] text-ink-mute">{note}</div>}
     </>
   );
   return to
@@ -138,7 +139,7 @@ const TONE: Record<Tone, string> = {
   bad: 'bg-bad-50 text-bad-700 border-[#efcccc]',
 };
 export const Badge = ({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) => (
-  <span className={cx('inline-flex items-center gap-1 whitespace-nowrap rounded border px-1.5 py-0.5 text-[12px] font-medium leading-4', TONE[tone])}>{children}</span>
+  <span className={cx('inline-flex items-center gap-1 whitespace-nowrap rounded border px-1.5 py-0.5 text-[14px] font-medium leading-4', TONE[tone])}>{children}</span>
 );
 const IPCR_TONE: Record<IpcrStatus, Tone> = { Draft: 'neutral', 'For review': 'info', Reviewed: 'info', 'For approval': 'warn', Returned: 'bad', Approved: 'ok' };
 export const IpcrBadge = ({ status }: { status: IpcrStatus }) => <Badge tone={IPCR_TONE[status]}>{status === 'Approved' ? 'Approved · locked' : status}</Badge>;
@@ -180,7 +181,7 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: 
       {tabs.map((t) => (
         <button key={t.id} role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)}
           className={cx('whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors duration-150', value === t.id ? 'border-brand-700 text-brand-700' : 'border-transparent text-ink-soft hover:text-ink')}>
-          {t.label}{t.count != null && <span className={cx('ml-1.5 rounded px-1.5 py-px font-mono text-[11.5px]', value === t.id ? 'bg-brand-50' : 'bg-canvas')}>{t.count}</span>}
+          {t.label}{t.count != null && <span className={cx('ml-1.5 rounded px-1.5 py-px font-mono text-[14px]', value === t.id ? 'bg-brand-50' : 'bg-canvas')}>{t.count}</span>}
         </button>
       ))}
     </div>
@@ -227,7 +228,7 @@ export function DataTable<T>({ rows, columns, rowKey, pageSize = 15, empty, onRo
             <tr className="border-b border-line bg-[#f8f9fa] text-left">
               {selectable && <th className="w-10 px-3 py-2.5"><input type="checkbox" aria-label="Select all on this page" checked={!!allOn} onChange={toggleAll} className="h-4 w-4 accent-brand-700" /></th>}
               {columns.map((c) => (
-                <th key={c.key} scope="col" className={cx('px-3 py-2.5 text-[12.5px] font-semibold text-ink-soft', c.className)} aria-sort={sort?.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
+                <th key={c.key} scope="col" className={cx('px-3 py-2.5 text-[14px] font-semibold text-ink-soft', c.className)} aria-sort={sort?.key === c.key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
                   {c.sort ? (
                     <button className="inline-flex items-center gap-1 hover:text-ink" onClick={() => setSort((s) => ({ key: c.key, dir: s?.key === c.key && s.dir === 'asc' ? 'desc' : 'asc' }))}>
                       {c.header}{sort?.key === c.key ? (sort.dir === 'asc' ? <ChevronUp size={13} /> : <ChevronDown size={13} />) : <ChevronDown size={13} className="opacity-30" />}
@@ -254,7 +255,7 @@ export function DataTable<T>({ rows, columns, rowKey, pageSize = 15, empty, onRo
             {selectable && (selectable.isSelectable?.(r) ?? true) && <input type="checkbox" aria-label="Select row" checked={selectable.selected.has(rowKey(r))} onChange={() => toggle(r)} onClick={(e) => e.stopPropagation()} className="mt-1 h-5 w-5 shrink-0 accent-brand-700" />}
             <div className="min-w-0 flex-1">
               {mobileTitle && <div className="mb-1 font-medium text-ink">{mobileTitle(r)}</div>}
-              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[13px]">
+              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[14px]">
                 {columns.filter((c) => !c.hideOnMobile).map((c) => (
                   <div key={c.key} className="contents"><dt className="text-ink-mute">{c.header}</dt><dd className="min-w-0 text-ink">{c.cell(r)}</dd></div>
                 ))}
@@ -264,7 +265,7 @@ export function DataTable<T>({ rows, columns, rowKey, pageSize = 15, empty, onRo
         ))}
       </ul>
       {pages > 1 && (
-        <div className="flex items-center justify-between border-t border-line px-3 py-2.5 text-[13px] text-ink-soft">
+        <div className="flex items-center justify-between border-t border-line px-3 py-2.5 text-[14px] text-ink-soft">
           <span>{p * pageSize + 1}–{Math.min(sorted.length, p * pageSize + pageSize)} of {sorted.length}</span>
           <div className="flex items-center gap-1">
             <Button size="sm" kind="ghost" aria-label="Previous page" disabled={p === 0} onClick={() => setPage(p - 1)} icon={<ChevronLeft size={15} />} />
@@ -329,15 +330,17 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, children, confi
 }
 
 // ---- toasts --------------------------------------------------------------------------------
-type Toast = { id: number; tone: 'ok' | 'bad'; text: string };
-const ToastCtx = createContext<(tone: Toast['tone'], text: string) => void>(() => {});
+type ToastAction = { label: string; onClick: () => void };
+type Toast = { id: number; tone: 'ok' | 'bad'; text: string; action?: ToastAction };
+const ToastCtx = createContext<(tone: Toast['tone'], text: string, action?: ToastAction) => void>(() => {});
 export const useToast = () => useContext(ToastCtx);
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<Toast[]>([]);
-  const push = (tone: Toast['tone'], text: string) => {
+  const drop = (id: number) => setItems((xs) => xs.filter((x) => x.id !== id));
+  const push = (tone: Toast['tone'], text: string, action?: ToastAction) => {
     const id = Date.now() + Math.random();
-    setItems((xs) => [...xs, { id, tone, text }]);
-    window.setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== id)), 4500);
+    setItems((xs) => [...xs, { id, tone, text, action }]);
+    window.setTimeout(() => drop(id), action ? 10000 : 4500); // longer when it can be undone
   };
   return (
     <ToastCtx.Provider value={push}>
@@ -347,6 +350,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div key={t.id} className={cx('pointer-events-auto flex max-w-sm animate-toast-in items-start gap-2 rounded-md border border-l-4 bg-white px-3.5 py-2.5 text-sm shadow-lift', t.tone === 'ok' ? 'border-[#cfe3d6] border-l-ok-600' : 'border-[#efcccc] border-l-bad-600')}>
             {t.tone === 'ok' ? <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-ok-600" /> : <AlertTriangle size={17} className="mt-0.5 shrink-0 text-bad-600" />}
             <span className="text-ink">{t.text}</span>
+            {t.action && <button type="button" className="-my-0.5 ml-1 shrink-0 rounded px-2 py-0.5 font-semibold text-brand-700 underline-offset-2 hover:bg-brand-50 hover:underline" onClick={() => { t.action!.onClick(); drop(t.id); }}>{t.action.label}</button>}
           </div>
         ))}
       </div>
@@ -357,8 +361,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 /** Run an API call, show its error or a success toast. Returns true on success. */
 export function useAction() {
   const toast = useToast();
-  return (fn: () => void, ok?: string) => {
-    try { fn(); if (ok) toast('ok', ok); return true; }
+  return (fn: () => void, ok?: string, opts?: { undo?: boolean }) => {
+    const before = opts?.undo ? getDB() : null; // the store is immutable, so this is a safe snapshot
+    try {
+      fn();
+      if (ok) toast('ok', ok, before ? { label: 'Undo', onClick: () => { restoreDB(before); toast('ok', 'Undone. Nothing was changed.'); } } : undefined);
+      return true;
+    }
     catch (e) { toast('bad', e instanceof Error ? e.message : 'Something went wrong.'); return false; }
   };
 }
@@ -382,7 +391,7 @@ export function ScoreInput({ value, onChange, label, disabled, descriptors }: { 
         ))}
       </div>
       {descriptors && (
-        <p aria-live="polite" className="mt-1 min-h-[17px] w-[236px] text-[12px] leading-snug sm:w-[196px]">
+        <p aria-live="polite" className="mt-1 min-h-[17px] w-[236px] text-[14px] leading-snug sm:w-[196px]">
           {shown
             ? <><span className="num font-medium text-brand-700">{shown}</span><span className="text-ink-soft"> · {descriptors[5 - shown]}</span></>
             : <span className="text-ink-mute">Point at a score to see what it means</span>}

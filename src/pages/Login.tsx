@@ -64,12 +64,12 @@ export function Login() {
             {FEATURES.map((f) => (
               <li key={f.title} className="flex gap-3 rounded-md border border-white/10 bg-white/[0.04] p-3.5">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-gold-400/15 text-gold-400">{f.icon}</span>
-                <span><span className="block text-sm font-medium">{f.title}</span><span className="block text-[13px] text-brand-100/70">{f.text}</span></span>
+                <span><span className="block text-sm font-medium">{f.title}</span><span className="block text-[14px] text-brand-100/70">{f.text}</span></span>
               </li>
             ))}
           </ul>
         </div>
-        <p className="relative mt-8 hidden max-w-md text-[12px] leading-relaxed text-brand-100/50 lg:block">Prototype from the GRP35 needs and feasibility study (UNC BSIT). All names, targets, and ratings are sample data, not records of the office.</p>
+        <p className="relative mt-8 hidden max-w-md text-[14px] leading-relaxed text-brand-100/50 lg:block">Prototype from the GRP35 needs and feasibility study (UNC BSIT). All names, targets, and ratings are sample data, not records of the office.</p>
       </div>
 
       {/* sign-in */}
@@ -97,22 +97,22 @@ export function Login() {
 
           <div className="mt-5 animate-page-in rounded-lg border border-line bg-white shadow-card" style={{ animationDelay: '100ms' }}>
             <div className="flex items-center justify-between border-b border-line px-4 py-3">
-              <span className="text-[13px] font-semibold">Try a sample account</span>
-              <span className="text-[12px] text-ink-mute">password <span className="num rounded bg-canvas px-1.5 py-0.5 text-ink">{SAMPLE_PASSWORD}</span></span>
+              <span className="text-[14px] font-semibold">Try a sample account</span>
+              <span className="text-[14px] text-ink-mute">password <span className="num rounded bg-canvas px-1.5 py-0.5 text-ink">{SAMPLE_PASSWORD}</span></span>
             </div>
             <ul className="stagger divide-y divide-line">
               {samples.map(({ role, acc, emp }) => (
                 <li key={role}>
                   <button type="button"                     onClick={() => { setUsername(acc.username); setPassword(SAMPLE_PASSWORD); setPicked(acc.username); setError(null); }}
                     className={cx('flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-150', picked === acc.username ? 'bg-brand-50' : 'hover:bg-canvas')}>
-                    <span className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold transition-colors', picked === acc.username ? 'bg-brand-700 text-white' : 'bg-brand-50 text-brand-700')}>{initials(emp.name)}</span>
-                    <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{ROLE_LABEL[role]}</span><span className="block truncate text-[12.5px] text-ink-mute">{emp.name} · {emp.position}</span></span>
-                    <span className="num shrink-0 text-[12px] text-ink-soft">{acc.username}</span>
+                    <span className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[14px] font-semibold transition-colors', picked === acc.username ? 'bg-brand-700 text-white' : 'bg-brand-50 text-brand-700')}>{initials(emp.name)}</span>
+                    <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{ROLE_LABEL[role]}</span><span className="block truncate text-[14px] text-ink-mute">{emp.name} · {emp.position}</span></span>
+                    <span className="num shrink-0 text-[14px] text-ink-soft">{acc.username}</span>
                   </button>
                 </li>
               ))}
             </ul>
-            <div className="border-t border-line px-4 py-2.5 text-right"><button type="button" className="text-[12.5px] text-ink-soft underline-offset-2 hover:text-ink hover:underline" onClick={() => { resetSampleData(); setError(null); }}>Reset sample data</button></div>
+            <div className="border-t border-line px-4 py-2.5 text-right"><button type="button" className="text-[14px] text-ink-soft underline-offset-2 hover:text-ink hover:underline" onClick={() => { resetSampleData(); setError(null); }}>Reset sample data</button></div>
           </div>
         </div>
       </div>

@@ -29,13 +29,13 @@ export function MyTargets() {
             actions={!t.to && !t.confirmedAt ? <Button kind="primary" size="sm" icon={<CheckCircle2 size={15} />} onClick={() => setConfirm(t)}>Confirm target</Button> : undefined}>
             <PlainTarget t={t} />
             <details className="group mt-4 rounded-md border border-line">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-[13px] font-medium text-brand-700 hover:bg-canvas">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2.5 text-[14px] font-medium text-brand-700 hover:bg-canvas">
                 See all five rating levels and the OPCR program
                 <span className="text-ink-mute transition-transform duration-200 group-open:rotate-180">▾</span>
               </summary>
               <div className="border-t border-line p-3.5"><TargetSummary db={db} t={t} /><div className="mt-3"><Rubric t={t} /></div></div>
             </details>
-            {t.confirmedAt && <p className="mt-3 text-[12.5px] text-ink-mute">You confirmed this target on {fmtDateTime(t.confirmedAt)}.</p>}
+            {t.confirmedAt && <p className="mt-3 text-[14px] text-ink-mute">You confirmed this target on {fmtDateTime(t.confirmedAt)}.</p>}
           </Panel>
         ))}
       </div>
@@ -63,21 +63,21 @@ function PlainTarget({ t }: { t: Target }) {
     return (
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-md bg-brand-50 p-3.5 sm:col-span-2">
-          <div className="text-[12px] font-medium uppercase tracking-wide text-brand-700">Your target</div>
+          <div className="text-[14px] font-medium uppercase tracking-wide text-brand-700">Your target</div>
           <p className="mt-1 text-[17px] leading-snug text-ink">Finish <b className="num">{t.quantity.toLocaleString()}</b> {t.unit} by {fmtDate(end)} to be rated <b>Satisfactory</b>.</p>
           <p className="mt-1 text-sm text-ink-soft">That is about <b className="num text-ink">{perNight}</b> {t.unit} a night. <span className="num">{t.quantityLevels[1].toLocaleString()}</span> earns Very Satisfactory and <span className="num">{t.quantityLevels[0].toLocaleString()}</span> earns Outstanding.</p>
         </div>
         <div className="rounded-md border border-line p-3.5">
-          <div className="text-[12px] font-medium uppercase tracking-wide text-ink-mute">So far</div>
+          <div className="text-[14px] font-medium uppercase tracking-wide text-ink-mute">So far</div>
           <div className="num mt-1 text-2xl text-ink">{total.toLocaleString()}</div>
-          <div className="text-[12.5px] text-ink-soft">{band ? <>On pace for <b className="text-ink">{band.label}</b></> : 'No output logged yet'}</div>
+          <div className="text-[14px] text-ink-soft">{band ? <>On pace for <b className="text-ink">{band.label}</b></> : 'No output logged yet'}</div>
         </div>
       </div>
     );
   }
   return (
     <div className="rounded-md bg-brand-50 p-3.5">
-      <div className="text-[12px] font-medium uppercase tracking-wide text-brand-700">To be rated Satisfactory</div>
+      <div className="text-[14px] font-medium uppercase tracking-wide text-brand-700">To be rated Satisfactory</div>
       <ul className="mt-1.5 flex flex-col gap-1 text-[15px] text-ink">
         {t.dims.map((d) => <li key={d}><b>{DIM_LABEL[d]}:</b> {t.descriptors[d]?.[2] ?? '—'}</li>)}
       </ul>

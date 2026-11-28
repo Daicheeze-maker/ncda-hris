@@ -36,6 +36,13 @@ export function commit(mutator: (draft: DB) => void) {
   listeners.forEach((l) => l());
 }
 
+/** Put back an earlier state (used by Undo after a bulk action). */
+export function restoreDB(snapshot: DB) {
+  db = snapshot;
+  persist();
+  listeners.forEach((l) => l());
+}
+
 export function resetSampleData() {
   db = clone(buildSeed());
   persist();

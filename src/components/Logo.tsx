@@ -27,7 +27,7 @@ export function Logo({ size = 36, onDark = true, animated = false, subtitle = 'N
       <LogoMark size={size} animated={animated} rim={onDark} />
       <span className="leading-none">
         <span className={cx('block font-bold tracking-[0.04em]', onDark ? 'text-white' : 'text-brand-900')} style={{ fontSize: size * 0.5 }}>Tally<span className={onDark ? 'text-gold-400' : 'text-gold-500'}>x</span></span>
-        <span className={cx('mt-1 block text-[11.5px] font-medium', onDark ? 'text-gold-300' : 'text-brand-600')}>{subtitle}</span>
+        <span className={cx('mt-1 block text-[14px] font-medium', onDark ? 'text-gold-300' : 'text-brand-600')}>{subtitle}</span>
       </span>
     </span>
   );

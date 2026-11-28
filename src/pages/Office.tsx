@@ -41,7 +41,7 @@ export function Approvals() {
           <div className="flex flex-col gap-3 border-b border-line bg-ok-50/70 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="text-sm">
               <div className="font-semibold text-ink"><span className="num">{clean.length}</span> of <span className="num">{rows.length}</span> IPCRs need no closer look</div>
-              <div className="text-[12.5px] text-ink-soft">The rater kept the employee's self-rating and there are no low or Outstanding flags. The {rows.length - clean.length} highlighted below need your review.</div>
+              <div className="text-[14px] text-ink-soft">The rater kept the employee's self-rating and there are no low or Outstanding flags. The {rows.length - clean.length} highlighted below need your review.</div>
             </div>
             <Button kind="success" icon={<Lock size={15} />} onClick={() => setAskClean(true)}>Approve these {clean.length}</Button>
           </div>
@@ -51,7 +51,7 @@ export function Approvals() {
           rowClassName={(i) => (clean.includes(i) ? '' : tab === 'For approval' ? 'bg-warn-50/40' : '')}
           empty={<EmptyState title={tab === 'For approval' ? 'No IPCR is waiting for approval' : 'No IPCRs here'} />}
           columns={[
-            { key: 'e', header: 'Employee', cell: (i) => { const e = empById(db, i.employeeId)!; return <div><div className="font-medium">{e.name}</div><div className="text-[12.5px] text-ink-mute">{e.position}</div></div>; }, sort: (i) => nameOf(db, i.employeeId), hideOnMobile: true },
+            { key: 'e', header: 'Employee', cell: (i) => { const e = empById(db, i.employeeId)!; return <div><div className="font-medium">{e.name}</div><div className="text-[14px] text-ink-mute">{e.position}</div></div>; }, sort: (i) => nameOf(db, i.employeeId), hideOnMobile: true },
             { key: 'r', header: 'Rater', cell: (i) => nameOf(db, empById(db, i.employeeId)?.supervisorId), hideOnMobile: true },
             { key: 'd', header: tab === 'Approved' ? 'Approved' : 'Reviewed', cell: (i) => fmtDate(tab === 'Approved' ? i.approvedAt : i.reviewedAt), sort: (i) => (tab === 'Approved' ? i.approvedAt : i.reviewedAt) ?? '' },
             { key: 's', header: 'Self', cell: (i) => <span className="num">{fmt(ratingOf(db, i).self)}</span> },
@@ -62,7 +62,7 @@ export function Approvals() {
           ]} />
       </Panel>
       <ConfirmDialog open={askClean} onClose={() => setAskClean(false)} title={`Approve and lock ${clean.length} IPCRs?`} confirmLabel={`Approve ${clean.length}`} tone="success"
-        onConfirm={() => { if (run(() => clean.forEach((i) => decideIpcr(i.id, 'approve', '')), `${clean.length} IPCRs approved and locked.`)) setAskClean(false); }}>
+        onConfirm={() => { if (run(() => clean.forEach((i) => decideIpcr(i.id, 'approve', '')), `${clean.length} IPCRs approved and locked.`, { undo: true })) setAskClean(false); }}>
         <p>Each of these was reviewed by the rater without any change to the self-rating, and none is flagged:</p>
         <ul className="mt-2 max-h-48 list-disc overflow-y-auto pl-5">{clean.map((i) => <li key={i.id}>{nameOf(db, i.employeeId)} · <span className="num">{fmt(ratingOf(db, i).final)}</span> {ratingOf(db, i).band?.label}</li>)}</ul>
         <p className="mt-2">Approval locks them. Each one's history records that you approved it.</p>
@@ -99,10 +99,10 @@ export function Targets() {
   const ratedEmployees = db.employees.filter((e) => e.active && canSetTargetFor(db, me, e));
   const newTarget = (): Target => ({ id: '', periodId: p.id, employeeId: ratedEmployees[0]?.id ?? '', pitStopId: null, output: '', unit: null, quantity: null, quantityLevels: null, dims: ['q', 'e', 't'], descriptors: { q: blankD(), e: blankD(), t: blankD() }, opcrProgramId: null, from: p.start, to: null, confirmedAt: null });
   const cols: Column<Target>[] = [
-    { key: 'e', header: 'Employee', cell: (t) => { const e = empById(db, t.employeeId)!; return <div><div className="font-medium">{e.name}</div><div className="text-[12.5px] text-ink-mute">{sectionName(db, e.sectionId)}</div></div>; }, sort: (t) => nameOf(db, t.employeeId), hideOnMobile: true },
-    { key: 'o', header: 'Output', cell: (t) => <div className="max-w-[340px]"><div>{t.output}</div>{(t.to || t.from !== p.start) && <div className="text-[12.5px] text-ink-mute">{fmtDate(t.from)} to {fmtDate(t.to ?? p.end)}</div>}</div>, sort: (t) => t.output },
+    { key: 'e', header: 'Employee', cell: (t) => { const e = empById(db, t.employeeId)!; return <div><div className="font-medium">{e.name}</div><div className="text-[14px] text-ink-mute">{sectionName(db, e.sectionId)}</div></div>; }, sort: (t) => nameOf(db, t.employeeId), hideOnMobile: true },
+    { key: 'o', header: 'Output', cell: (t) => <div className="max-w-[340px]"><div>{t.output}</div>{(t.to || t.from !== p.start) && <div className="text-[14px] text-ink-mute">{fmtDate(t.from)} to {fmtDate(t.to ?? p.end)}</div>}</div>, sort: (t) => t.output },
     { key: 'q', header: 'Target', cell: (t) => (t.unit ? <span className="num">{t.quantity?.toLocaleString()} {t.unit}</span> : <span className="text-ink-mute">Descriptors only</span>) },
-    { key: 'p', header: 'OPCR program', cell: (t) => (t.opcrProgramId ? <span className="text-[13px]">{programs.find((x) => x.id === t.opcrProgramId)?.name}</span> : <Badge tone="warn">Not linked</Badge>), hideOnMobile: true },
+    { key: 'p', header: 'OPCR program', cell: (t) => (t.opcrProgramId ? <span className="text-[14px]">{programs.find((x) => x.id === t.opcrProgramId)?.name}</span> : <Badge tone="warn">Not linked</Badge>), hideOnMobile: true },
     { key: 'c', header: 'Employee confirmed', cell: (t) => (t.to ? <Badge>Ended</Badge> : t.confirmedAt ? <Badge tone="ok">{fmtDate(t.confirmedAt)}</Badge> : <Badge tone="warn">Not yet</Badge>), sort: (t) => t.confirmedAt ?? '' },
     { key: 'a', header: <span className="sr-only">Actions</span>, className: 'text-right', cell: (t) => (
       <div className="flex justify-end gap-1">
@@ -122,7 +122,7 @@ export function Targets() {
           <div className="relative sm:w-64"><Search size={15} className="absolute left-3 top-3 text-ink-mute" /><Input aria-label="Search" placeholder="Search employee or output" className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} /></div>
           {new Set(ts.map((t) => empById(db, t.employeeId)?.sectionId)).size > 1 && <Select aria-label="Section" className="sm:w-60" value={section} onChange={(e) => setSection(e.target.value)}><option value="all">All sections</option>{db.sections.filter((s) => ts.some((t) => empById(db, t.employeeId)?.sectionId === s.id)).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select>}
           <Select aria-label="Show" className="sm:w-56" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}><option value="all">All targets</option><option value="unconfirmed">Not confirmed by employee</option><option value="unlinked">Not linked to OPCR</option></Select>
-          <span className="text-[13px] text-ink-mute sm:ml-auto">{rows.length} targets</span>
+          <span className="text-[14px] text-ink-mute sm:ml-auto">{rows.length} targets</span>
         </FilterBar>
         <DataTable rows={rows} columns={cols} rowKey={(t) => t.id} mobileTitle={(t) => nameOf(db, t.employeeId)} initialSort={{ key: 'e', dir: 'asc' }} empty={<EmptyState title="No targets match the filters" />} />
       </Panel>
@@ -158,7 +158,7 @@ function TargetDialog({ initial, isNew, employees, onClose, onSave }: { initial:
         </div>
         <Field label="Major final output" htmlFor="to" required><Input id="to" value={t.output} onChange={(e) => upd({ output: e.target.value })} placeholder="For example: Hogs processed at stunning" /></Field>
         {db.pitStops.some((s) => s.sectionId === emp?.sectionId) && <Field label="Pit stop" htmlFor="ts"><Select id="ts" value={t.pitStopId ?? ''} onChange={(e) => upd({ pitStopId: e.target.value || null })}><option value="">None (reliever or not on the line)</option>{db.pitStops.filter((s) => s.sectionId === emp?.sectionId).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>}
-        <fieldset className="flex flex-col gap-2"><legend className="mb-1 text-[13px] font-medium">Rating dimensions</legend>
+        <fieldset className="flex flex-col gap-2"><legend className="mb-1 text-[14px] font-medium">Rating dimensions</legend>
           <div className="flex flex-wrap gap-4">{(['q', 'e', 't'] as Dim[]).map((d) => <label key={d} className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-brand-700" checked={t.dims.includes(d)} onChange={(e) => upd({ dims: e.target.checked ? (['q', 'e', 't'] as Dim[]).filter((x) => x === d || t.dims.includes(x)) : t.dims.filter((x) => x !== d) })} />{DIM_LABEL[d]}</label>)}</div>
         </fieldset>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-brand-700" checked={counted} onChange={(e) => upd(e.target.checked ? { unit: 'heads', quantity: 1000, quantityLevels: [1400, 1200, 1000, 800] } : { unit: null, quantity: null, quantityLevels: null })} /> Output is counted daily (logged by the employee, confirmed by the line leader)</label>
@@ -168,11 +168,11 @@ function TargetDialog({ initial, isNew, employees, onClose, onSave }: { initial:
               <Field label="Unit" htmlFor="tu"><Input id="tu" value={t.unit ?? ''} onChange={(e) => upd({ unit: e.target.value })} /></Field>
               {['5 from', '4 from', '3 from (target)', '2 from'].map((lab, i) => <Field key={i} label={`Rating ${lab}`} htmlFor={`lv${i}`}><Input id={`lv${i}`} inputMode="numeric" className="num" value={t.quantityLevels?.[i] ?? ''} onChange={(e) => setLevel(i, e.target.value.replace(/[^0-9]/g, ''))} /></Field>)}
             </div>
-            <p className="mt-2 text-[12.5px] text-ink-mute">Below the rating-2 threshold is rated 1. These levels are shown to the employee and the rater; they do not set the rating by themselves.</p>
+            <p className="mt-2 text-[14px] text-ink-mute">Below the rating-2 threshold is rated 1. These levels are shown to the employee and the rater; they do not set the rating by themselves.</p>
           </div>
         )}
         {t.dims.map((d) => (
-          <fieldset key={d}><legend className="mb-1.5 text-[13px] font-medium">{DIM_LABEL[d]} descriptors</legend>
+          <fieldset key={d}><legend className="mb-1.5 text-[14px] font-medium">{DIM_LABEL[d]} descriptors</legend>
             <div className="grid gap-2 sm:grid-cols-5">{[5, 4, 3, 2, 1].map((n, i) => <Input key={n} aria-label={`${DIM_LABEL[d]} rating ${n}`} placeholder={`${n}`} value={t.descriptors[d]?.[i] ?? ''} onChange={(e) => setDesc(d, i, e.target.value)} />)}</div>
           </fieldset>
         ))}
@@ -218,16 +218,16 @@ export function Opcr() {
         {cats.map(({ c, ps, weight, avg: a }) => (
           <Panel key={c} title={<>{CATEGORY_LABEL[c]} <span className="font-normal text-ink-mute">· weight {weight}% · average <span className="num">{fmt(a)}</span></span></>} pad={false}>
             <DataTable rows={ps} rowKey={(x) => x.id} mobileTitle={(x) => x.name} columns={[
-              { key: 'n', header: 'Program, project, or activity', cell: (x) => <div><div className="font-medium">{x.name}</div><div className="text-[12.5px] text-ink-mute">{x.successIndicator}</div></div>, hideOnMobile: true },
-              { key: 'ac', header: 'Actual accomplishment', cell: (x) => <span className="text-[13px] text-ink-soft">{x.actual || '—'}</span> },
-              { key: 'q', header: <span className="whitespace-nowrap">Q · E · T</span>, className: 'whitespace-nowrap', cell: (x) => x.rating ? <span className="num">{x.rating.q} · {x.rating.e} · {x.rating.t}</span> : <span className="text-ink-mute">—</span> },
+              { key: 'n', header: 'Program, project, or activity', cell: (x) => <div><div className="font-medium">{x.name}</div><div className="text-[14px] text-ink-mute">{x.successIndicator}</div></div>, hideOnMobile: true },
+              { key: 'ac', header: 'Actual accomplishment', cell: (x) => <span className="text-[14px] text-ink-soft">{x.actual || '—'}</span> },
+              { key: 'q', header: 'Scores', cell: (x) => x.rating ? <span className="text-[14px]">Quality <b className="num">{x.rating.q}</b> · Efficiency <b className="num">{x.rating.e}</b> · Timeliness <b className="num">{x.rating.t}</b></span> : <span className="text-ink-mute">—</span> },
               { key: 'a', header: 'Rating', cell: (x) => { const v = progAvg(x); const bb = band(v, db.settings.bands); return v == null ? <span className="text-ink-mute">Not yet rated</span> : <span className="flex items-center gap-2"><span className="num">{fmt(v)}</span><RatingBadge label={bb?.label} score={bb?.score} /></span>; } },
               { key: 'o', header: 'IPCR outputs', cell: (x) => <span className="num">{db.targets.filter((t) => t.opcrProgramId === x.id).length}</span>, className: 'text-right', hideOnMobile: true },
               { key: 'r', header: <span className="sr-only">Rate</span>, className: 'no-print text-right', cell: (x) => <Button size="sm" kind={x.rating ? 'ghost' : 'secondary'} icon={<Pencil size={14} />} onClick={(e) => { e.stopPropagation(); open(x); }}>{x.rating ? 'Edit' : 'Rate'}</Button> },
             ]} />
           </Panel>
         ))}
-        <p className="text-[12.5px] text-ink-mute">The office rates each program directly against its success indicators and the office's targets and mandate; it is not computed from the IPCRs (office head, 25 Nov 2026). The linked IPCR outputs are shown only as reference. The overall rating applies the OPCR weights (50/30/20) to the category averages; the office has not yet confirmed this step.</p>
+        <p className="text-[14px] text-ink-mute">The office rates each program directly against its success indicators and the office's targets and mandate; it is not computed from the IPCRs (office head, 25 Nov 2026). The linked IPCR outputs are shown only as reference. The overall rating applies the OPCR weights (50/30/20) to the category averages; the office has not yet confirmed this step.</p>
       </div>
       <Dialog open={!!edit} onClose={() => setEdit(null)} title={`Rate · ${edit?.name ?? ''}`}
         footer={<><Button onClick={() => setEdit(null)}>Cancel</Button><Button kind="primary" disabled={!actual.trim() || DIMS3.some((d) => !rating[d])} onClick={() => edit && run(() => rateProgram(edit.id, actual, rating), 'OPCR rating saved.') && setEdit(null)}>Save rating</Button></>}>
@@ -236,7 +236,7 @@ export function Opcr() {
           <Field label="Actual accomplishment" htmlFor="opa" required><Textarea id="opa" value={actual} onChange={(e) => setActual(e.target.value)} placeholder="What the office accomplished for this program in the period" /></Field>
           {DIMS3.map((d) => (
             <div key={d} className="flex flex-wrap items-center justify-between gap-3">
-              <span className="w-24 text-[13px] font-medium">{DIM_LABEL[d]}</span>
+              <span className="w-24 text-[14px] font-medium">{DIM_LABEL[d]}</span>
               <ScoreInput label={`${DIM_LABEL[d]} rating`} value={rating[d]} onChange={(v) => setRating((r) => ({ ...r, [d]: v }))} />
             </div>
           ))}
@@ -288,7 +288,7 @@ export function Reports() {
           </StatRow>
           <Panel title="Approved ratings by adjectival rating">
             <ul className="flex flex-col gap-1.5">{dist.map(({ b, n }) => (
-              <li key={b.score} className="grid grid-cols-[120px_1fr_28px] items-center gap-2 text-[13px]"><span>{b.label}</span><span className="h-3 rounded-sm bg-canvas"><span className={`block h-full rounded-sm ${b.score >= 5 ? 'bg-ok-600' : b.score <= 2 ? 'bg-bad-600' : 'bg-brand-600'}`} style={{ width: `${mounted ? (n / maxN) * 100 : 0}%`, transition: 'width .7s ease-out' }} /></span><span className="num text-right">{n}</span></li>
+              <li key={b.score} className="grid grid-cols-[120px_1fr_28px] items-center gap-2 text-[14px]"><span>{b.label}</span><span className="h-3 rounded-sm bg-canvas"><span className={`block h-full rounded-sm ${b.score >= 5 ? 'bg-ok-600' : b.score <= 2 ? 'bg-bad-600' : 'bg-brand-600'}`} style={{ width: `${mounted ? (n / maxN) * 100 : 0}%`, transition: 'width .7s ease-out' }} /></span><span className="num text-right">{n}</span></li>
             ))}</ul>
           </Panel>
         </div>
@@ -302,8 +302,8 @@ export function Reports() {
           </FilterBar></div>
           <DataTable rows={view} rowKey={(x) => x.e.id} pageSize={60} mobileTitle={(x) => x.e.name} initialSort={{ key: 'n', dir: 'asc' }} empty={<EmptyState title="No employees match the filters" />}
             columns={[
-              { key: 'n', header: 'Employee', cell: (x) => <div><div className="font-medium">{x.e.name}</div><div className="text-[12.5px] text-ink-mute">{x.e.position}</div></div>, sort: (x) => x.e.name, hideOnMobile: true },
-              { key: 's', header: 'Section', cell: (x) => <span className="text-[13px]">{sectionName(db, x.e.sectionId)}</span>, sort: (x) => sectionName(db, x.e.sectionId) },
+              { key: 'n', header: 'Employee', cell: (x) => <div><div className="font-medium">{x.e.name}</div><div className="text-[14px] text-ink-mute">{x.e.position}</div></div>, sort: (x) => x.e.name, hideOnMobile: true },
+              { key: 's', header: 'Section', cell: (x) => <span className="text-[14px]">{sectionName(db, x.e.sectionId)}</span>, sort: (x) => sectionName(db, x.e.sectionId) },
               { key: 'st', header: 'IPCR status', cell: (x) => (x.i ? <IpcrBadge status={x.i.status} /> : '—'), sort: (x) => x.i?.status ?? '' },
               { key: 'sf', header: 'Self', cell: (x) => <span className="num">{fmt(x.r.self)}</span>, className: 'text-right', sort: (x) => x.r.self ?? -1 },
               { key: 'f', header: 'Final', cell: (x) => <span className="num">{fmt(x.r.final)}</span>, className: 'text-right', sort: (x) => x.r.final ?? -1 },
@@ -311,7 +311,7 @@ export function Reports() {
               { key: 'fl', header: 'Flags', cell: (x) => x.flags.length ? <div className="flex flex-col items-start gap-1">{x.flags.map((f) => <Badge key={f.kind} tone={f.kind === 'outstanding' ? 'ok' : 'bad'}>{f.text}</Badge>)}</div> : <span className="text-ink-mute">—</span> },
             ]} />
         </Panel>
-        <p className="text-[12.5px] text-ink-mute">Ratings that are not yet approved are provisional. Two successive Unsatisfactory or Poor ratings can lead to separation despite retraining. For a low rating, the office head arranges the retraining and prepares a Training Needs Assessment; the City HRMO keeps the record in the employee's 201 file (office head, 25 Nov 2026).</p>
+        <p className="text-[14px] text-ink-mute">Ratings that are not yet approved are provisional. Two successive Unsatisfactory or Poor ratings can lead to separation despite retraining. For a low rating, the office head arranges the retraining and prepares a Training Needs Assessment; the City HRMO keeps the record in the employee's 201 file (office head, 25 Nov 2026).</p>
       </div>
     </>
   );
@@ -338,15 +338,15 @@ export function AuditLog({ scope }: { scope: 'ratings' | 'all' }) {
           <div className="relative sm:w-64"><Search size={15} className="absolute left-3 top-3 text-ink-mute" /><Input aria-label="Search" placeholder="Search record or detail" className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} /></div>
           <Select aria-label="Action" className="sm:w-56" value={action} onChange={(e) => setAction(e.target.value)}><option value="all">All actions</option>{actions.map((a) => <option key={a}>{a}</option>)}</Select>
           <Select aria-label="Person" className="sm:w-56" value={actor} onChange={(e) => setActor(e.target.value)}><option value="all">Everyone</option>{actors.map((a) => <option key={a} value={a}>{nameOf(db, a)}</option>)}</Select>
-          <span className="text-[13px] text-ink-mute sm:ml-auto">{rows.length} entries</span>
+          <span className="text-[14px] text-ink-mute sm:ml-auto">{rows.length} entries</span>
         </FilterBar>
         <DataTable rows={rows} rowKey={(a) => a.id} pageSize={25} mobileTitle={(a) => a.action} initialSort={{ key: 'at', dir: 'desc' }} empty={<EmptyState title="No entries match the filters" />}
           columns={[
-            { key: 'at', header: 'When', cell: (a) => <span className="whitespace-nowrap text-[13px]">{fmtDateTime(a.at)}</span>, sort: (a) => a.at },
+            { key: 'at', header: 'When', cell: (a) => <span className="whitespace-nowrap text-[14px]">{fmtDateTime(a.at)}</span>, sort: (a) => a.at },
             { key: 'who', header: 'Who', cell: (a) => nameOf(db, a.actorId), sort: (a) => nameOf(db, a.actorId) },
             { key: 'act', header: 'Action', cell: (a) => <span className="font-medium">{a.action}</span>, hideOnMobile: true },
-            { key: 'ent', header: 'Record', cell: (a) => <span className="text-[13px]">{a.entity.startsWith('IPCR-') ? nameOf(db, a.entity.split('-').pop()) + ' · ' + a.entity.split('-').slice(1, 3).join('-') : a.entity}</span> },
-            { key: 'd', header: 'Detail', cell: (a) => <span className="text-[13px] text-ink-soft">{a.detail || '—'}</span> },
+            { key: 'ent', header: 'Record', cell: (a) => <span className="text-[14px]">{a.entity.startsWith('IPCR-') ? nameOf(db, a.entity.split('-').pop()) + ' · ' + a.entity.split('-').slice(1, 3).join('-') : a.entity}</span> },
+            { key: 'd', header: 'Detail', cell: (a) => <span className="text-[14px] text-ink-soft">{a.detail || '—'}</span> },
           ]} />
       </Panel>
     </>

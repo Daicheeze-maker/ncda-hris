@@ -39,8 +39,8 @@ export function TeamOverview() {
   const view = rows.filter((r) => (section === 'all' || r.e.sectionId === section) && (status === 'all' || r.status === status) && (!q || r.e.name.toLowerCase().includes(q.toLowerCase()) || r.e.position.toLowerCase().includes(q.toLowerCase())));
 
   const cols: Column<Row>[] = [
-    { key: 'name', header: 'Employee', cell: (r) => <div><div className="font-medium">{r.e.name}</div><div className="text-[12.5px] text-ink-mute">{r.e.position}</div></div>, sort: (r) => r.e.name, hideOnMobile: true },
-    { key: 'sec', header: 'Section · pit stop', cell: (r) => <span className="text-[13px]">{sectionName(db, r.e.sectionId)}{r.e.pitStopId && <span className="text-ink-mute"> · {stopName(db, r.e.pitStopId)}</span>}</span>, sort: (r) => r.e.sectionId },
+    { key: 'name', header: 'Employee', cell: (r) => <div><div className="font-medium">{r.e.name}</div><div className="text-[14px] text-ink-mute">{r.e.position}</div></div>, sort: (r) => r.e.name, hideOnMobile: true },
+    { key: 'sec', header: 'Section · pit stop', cell: (r) => <span className="text-[14px]">{sectionName(db, r.e.sectionId)}{r.e.pitStopId && <span className="text-ink-mute"> · {stopName(db, r.e.pitStopId)}</span>}</span>, sort: (r) => r.e.sectionId },
     { key: 'pace', header: 'Output pace', cell: (r) => r.pace == null ? <span className="text-ink-mute">Not counted</span> : <span className="num">{Math.round(r.pace * 100)}%<span className="text-ink-mute"> · L{r.level}</span></span>, sort: (r) => r.pace ?? -1 },
     { key: 'pend', header: 'Unconfirmed', cell: (r) => r.pending ? <Badge tone="warn">{r.pending} log{r.pending > 1 ? 's' : ''}</Badge> : <span className="text-ink-mute">—</span>, sort: (r) => r.pending },
     { key: 'st', header: 'IPCR', cell: (r) => <div className="flex flex-col items-start gap-1">{r.status ? <IpcrBadge status={r.status} /> : '—'}{r.unconfirmedTarget && <Badge tone="warn">Target not confirmed</Badge>}</div>, sort: (r) => r.status ?? '' },
@@ -57,7 +57,7 @@ export function TeamOverview() {
             <div className="relative sm:w-64"><Search size={15} className="absolute left-3 top-3 text-ink-mute" /><Input aria-label="Search" placeholder="Search name or position" className="pl-9" value={q} onChange={(e) => setQ(e.target.value)} /></div>
             {sections.length > 1 && <Select aria-label="Section" className="sm:w-60" value={section} onChange={(e) => setSection(e.target.value)}><option value="all">All sections</option>{sections.map((s) => <option key={s} value={s}>{sectionName(db, s)}</option>)}</Select>}
             <Select aria-label="IPCR status" className="sm:w-48" value={status} onChange={(e) => setStatus(e.target.value)}><option value="all">All IPCR statuses</option>{(['Draft', 'For review', 'For approval', 'Returned', 'Approved'] as IpcrStatus[]).map((s) => <option key={s}>{s}</option>)}</Select>
-            <span className="text-[13px] text-ink-mute sm:ml-auto">{view.length} of {rows.length}</span>
+            <span className="text-[14px] text-ink-mute sm:ml-auto">{view.length} of {rows.length}</span>
           </FilterBar>
           <DataTable rows={view} columns={cols} rowKey={(r) => r.e.id} onRowClick={(r) => r.ipcrId && nav(`/ipcr/${r.ipcrId}`)} mobileTitle={(r) => r.e.name} initialSort={{ key: 'name', dir: 'asc' }} empty={<EmptyState title="No employees match the filters" />} />
         </Panel>
@@ -91,9 +91,9 @@ export function TeamOutput() {
   const asked = askIds ? pending.filter((l) => askIds.includes(l.id)) : [];
   const cols: Column<OutputLog>[] = [
     { key: 'date', header: 'Night of', cell: (l) => fmtDate(l.date), sort: (l) => l.date },
-    { key: 'emp', header: 'Employee', cell: (l) => <div><div className="font-medium">{nameOf(db, l.employeeId)}</div><div className="text-[12.5px] text-ink-mute">{stopName(db, empById(db, l.employeeId)?.pitStopId ?? null)}</div></div>, sort: (l) => nameOf(db, l.employeeId), hideOnMobile: true },
+    { key: 'emp', header: 'Employee', cell: (l) => <div><div className="font-medium">{nameOf(db, l.employeeId)}</div><div className="text-[14px] text-ink-mute">{stopName(db, empById(db, l.employeeId)?.pitStopId ?? null)}</div></div>, sort: (l) => nameOf(db, l.employeeId), hideOnMobile: true },
     { key: 'q', header: 'Quantity', cell: (l) => <span className="num">{l.quantity}{l.originalQuantity != null && <span className="ml-1.5 text-ink-mute line-through">{l.originalQuantity}</span>}</span>, className: 'text-right', sort: (l) => l.quantity },
-    { key: 'note', header: 'Note', cell: (l) => <span className="text-[13px] text-ink-soft">{l.correctionReason ? `Corrected: ${l.correctionReason}` : l.delayNote ? `Delay: ${l.delayNote}` : '—'}</span> },
+    { key: 'note', header: 'Note', cell: (l) => <span className="text-[14px] text-ink-soft">{l.correctionReason ? `Corrected: ${l.correctionReason}` : l.delayNote ? `Delay: ${l.delayNote}` : '—'}</span> },
     { key: 's', header: 'Status', cell: (l) => <LogBadge status={l.status} /> },
   ];
   const openFix = (l: OutputLog) => { setFix(l); setFq(String(l.quantity)); setFr(''); };
@@ -114,7 +114,7 @@ export function TeamOutput() {
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-brand-50/60 px-4 py-3">
                     <div>
                       <div className="text-[14.5px] font-semibold">Night of {fmtDate(night)}</div>
-                      <div className="text-[12.5px] text-ink-soft">{ls.length} worker{ls.length > 1 ? 's' : ''} · <span className="num font-medium text-ink">{total}</span> heads logged{delays ? ` · ${delays} delay note${delays > 1 ? 's' : ''}` : ''}</div>
+                      <div className="text-[14px] text-ink-soft">{ls.length} worker{ls.length > 1 ? 's' : ''} · <span className="num font-medium text-ink">{total}</span> heads logged{delays ? ` · ${delays} delay note${delays > 1 ? 's' : ''}` : ''}</div>
                     </div>
                     <Button size="sm" kind="success" icon={<Check size={15} />} onClick={() => setAskIds(ls.map((l) => l.id))}>Confirm this night</Button>
                   </div>
@@ -123,7 +123,7 @@ export function TeamOutput() {
                       <li key={l.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
                         <span className="min-w-0 flex-1">
                           <span className="block truncate font-medium">{nameOf(db, l.employeeId)}</span>
-                          <span className="block truncate text-[12.5px] text-ink-mute">{stopName(db, empById(db, l.employeeId)?.pitStopId ?? null)}{l.delayNote && <span className="text-warn-700"> · Delay: {l.delayNote}</span>}</span>
+                          <span className="block truncate text-[14px] text-ink-mute">{stopName(db, empById(db, l.employeeId)?.pitStopId ?? null)}{l.delayNote && <span className="text-warn-700"> · Delay: {l.delayNote}</span>}</span>
                         </span>
                         <span className="num w-12 text-right text-[15px]">{l.quantity}</span>
                         <Button size="sm" kind="ghost" icon={<Pencil size={14} />} onClick={() => openFix(l)}>Correct</Button>
@@ -140,7 +140,7 @@ export function TeamOutput() {
         )}
       </Panel>
       <ConfirmDialog open={!!askIds} onClose={() => setAskIds(null)} title={`Confirm ${asked.length} entr${asked.length === 1 ? 'y' : 'ies'}?`} confirmLabel="Confirm" tone="success"
-        onConfirm={() => { if (askIds && run(() => confirmLogs(askIds), `${asked.length} entr${asked.length === 1 ? 'y' : 'ies'} confirmed.`)) setAskIds(null); }}>
+        onConfirm={() => { if (askIds && run(() => confirmLogs(askIds), `${asked.length} entr${asked.length === 1 ? 'y' : 'ies'} confirmed.`, { undo: true })) setAskIds(null); }}>
         Total of <span className="num">{asked.reduce((s, l) => s + l.quantity, 0)}</span> heads. Check that this matches the line tally. Confirmed entries can no longer be edited by the workers.
       </ConfirmDialog>
       <Dialog open={!!fix} onClose={() => setFix(null)} title={`Correct output · ${nameOf(db, fix?.employeeId)}`} footer={<><Button onClick={() => setFix(null)}>Cancel</Button><Button kind="primary" onClick={() => fix && run(() => correctLog(fix.id, Number(fq), fr), 'Correction saved and recorded.') && setFix(null)}>Save correction</Button></>}>
@@ -176,12 +176,12 @@ export function TeamReviews() {
         <DataTable rows={rows} rowKey={(x) => x.i.id} onRowClick={(x) => nav(`/ipcr/${x.i.id}`)} mobileTitle={(x) => x.e.name} initialSort={{ key: 'sub', dir: 'asc' }}
           empty={<EmptyState title={tab === 'review' ? 'Nothing waiting for your review' : 'No IPCRs here'} />}
           columns={[
-            { key: 'n', header: 'Employee', cell: (x) => <div><div className="font-medium">{x.e.name}</div><div className="text-[12.5px] text-ink-mute">{x.e.position}</div></div>, sort: (x) => x.e.name, hideOnMobile: true },
+            { key: 'n', header: 'Employee', cell: (x) => <div><div className="font-medium">{x.e.name}</div><div className="text-[14px] text-ink-mute">{x.e.position}</div></div>, sort: (x) => x.e.name, hideOnMobile: true },
             { key: 'st', header: 'Status', cell: (x) => <IpcrBadge status={x.i.status} /> },
             { key: 'sub', header: 'Submitted', cell: (x) => fmtDate(x.i.submittedAt), sort: (x) => x.i.submittedAt ?? '9' },
             { key: 'self', header: 'Self-rating', cell: (x) => { const r = ratingOf(db, x.i); return <span className="num">{x.i.status === 'Draft' ? '—' : fmt(r.self)}</span>; } },
             { key: 'fin', header: 'After review', cell: (x) => { const r = ratingOf(db, x.i); return x.i.reviewedAt ? <span className="flex items-center gap-2"><span className="num">{fmt(r.final)}</span><RatingBadge label={r.band?.label} score={r.band?.score} /></span> : <span className="text-ink-mute">—</span>; } },
-            { key: 'go', header: <span className="sr-only">Open</span>, cell: (x) => <span className="text-[13px] font-medium text-brand-700">{x.i.status === 'For review' ? 'Review' : 'View'}</span>, className: 'text-right' },
+            { key: 'go', header: <span className="sr-only">Open</span>, cell: (x) => <span className="text-[14px] font-medium text-brand-700">{x.i.status === 'For review' ? 'Review' : 'View'}</span>, className: 'text-right' },
           ]} />
       </Panel>
     </>

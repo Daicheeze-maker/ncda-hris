@@ -99,11 +99,11 @@ export function Layout() {
       <div className="flex-1 overflow-y-auto px-3 py-4">
         {nav.map((g, gi) => (
           <div key={gi} className="mb-4">
-            {g.title && <div className="px-2.5 pb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-brand-100/45">{g.title}</div>}
+            {g.title && <div className="px-2.5 pb-1.5 text-[14px] font-semibold uppercase tracking-[0.12em] text-brand-100/45">{g.title}</div>}
             {g.items.map((it) => (
               <NavLink key={it.to} to={it.to} end={it.to === '/' || it.to === '/team'}
                 className={({ isActive }) => cx(
-                  'group relative mb-0.5 flex h-11 items-center gap-3 rounded-md px-3 text-[13.5px] transition-colors duration-150 lg:h-10',
+                  'group relative mb-0.5 flex h-11 items-center gap-3 rounded-md px-3 text-[14px] transition-colors duration-150 lg:h-10',
                   'before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:origin-center before:rounded-full before:bg-gold-400 before:transition-transform before:duration-200',
                   isActive ? 'bg-white/[0.11] font-medium text-white before:scale-y-100' : 'text-brand-100/75 before:scale-y-0 hover:bg-white/[0.06] hover:text-white',
                 )}>
@@ -111,7 +111,7 @@ export function Layout() {
                   <>
                     <span className={cx('shrink-0 transition-colors duration-150', isActive ? 'text-gold-400' : 'text-brand-100/60 group-hover:text-brand-100')}>{it.icon}</span>
                     <span className="flex-1 truncate">{it.label}</span>
-                    {it.count != null && <span className="min-w-[20px] rounded-full bg-gold-400 px-1.5 text-center font-mono text-[11px] font-medium leading-[19px] text-brand-900">{it.count}</span>}
+                    {it.count != null && <span className="min-w-[20px] rounded-full bg-gold-400 px-1.5 text-center font-mono text-[14px] font-medium leading-[19px] text-brand-900">{it.count}</span>}
                   </>
                 )}
               </NavLink>
@@ -121,14 +121,14 @@ export function Layout() {
       </div>
       <div className="border-t border-white/10 p-3">
         <div className="flex items-center gap-3 rounded-md bg-white/[0.05] px-3 py-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold-400 text-[12.5px] font-semibold text-brand-900">{initials(me.name)}</span>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold-400 text-[14px] font-semibold text-brand-900">{initials(me.name)}</span>
           <span className="min-w-0 flex-1 leading-tight">
-            <span className="block truncate text-[13px] font-medium text-white">{me.name}</span>
-            <span className="block truncate text-[11.5px] text-brand-100/60">{ROLE_LABEL[me.role]}</span>
+            <span className="block truncate text-[14px] font-medium text-white">{me.name}</span>
+            <span className="block truncate text-[14px] text-brand-100/60">{ROLE_LABEL[me.role]}</span>
           </span>
           <button onClick={() => signOut()} aria-label="Sign out" title="Sign out" className="rounded-md p-1.5 text-brand-100/60 transition-colors hover:bg-white/10 hover:text-white"><LogOut size={16} /></button>
         </div>
-        <p className="mt-2.5 px-1 text-[11px] leading-relaxed text-brand-100/45">Prototype with sample data. Not connected to the city PIS.</p>
+        <p className="mt-2.5 px-1 text-[14px] leading-relaxed text-brand-100/45">Prototype with sample data. Not connected to the city PIS.</p>
       </div>
     </nav>
   );
@@ -153,30 +153,30 @@ export function Layout() {
           <button onClick={() => setOpen(true)} aria-label="Open menu" className="rounded-md p-2 text-ink-soft hover:bg-canvas lg:hidden"><Menu size={20} /></button>
           <div className="lg:hidden"><Logo size={28} onDark={false} subtitle="NCDA" /></div>
           <div className="hidden min-w-0 flex-1 items-center gap-3 sm:flex">
-            <span className="inline-flex min-w-0 items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-[12.5px] shadow-sm">
+            <span className="inline-flex min-w-0 items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-[14px] shadow-sm">
               <span className="relative flex h-2 w-2 shrink-0">
                 {p.status === 'Open' && <span className="absolute inline-flex h-full w-full animate-ping-soft rounded-full bg-ok-600" />}
                 <span className={cx('relative inline-flex h-2 w-2 rounded-full', p.status === 'Open' ? 'bg-ok-600' : 'bg-ink-mute')} />
               </span>
               <span className="hidden text-ink-soft md:inline">Rating period</span>
               <span className="truncate font-medium text-ink">{p.label}</span>
-              <span className={cx('text-[11.5px] font-medium', p.status === 'Open' ? 'text-ok-700' : 'text-ink-mute')}>{p.status}</span>
+              <span className={cx('text-[14px] font-medium', p.status === 'Open' ? 'text-ok-700' : 'text-ink-mute')}>{p.status}</span>
             </span>
-            <span className="hidden text-[12.5px] text-ink-mute xl:inline">{today}</span>
+            <span className="hidden text-[14px] text-ink-mute xl:inline">{today}</span>
           </div>
           <div className="flex-1 sm:hidden" />
           <div ref={menuRef} className="relative">
             <button onClick={() => setMenu((m) => !m)} aria-haspopup="menu" aria-expanded={menu} className="flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors hover:bg-canvas">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-700 text-[12.5px] font-semibold text-white ring-2 ring-gold-400/70">{initials(me.name)}</span>
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-700 text-[14px] font-semibold text-white ring-2 ring-gold-400/70">{initials(me.name)}</span>
               <span className="hidden text-left leading-tight md:block">
-                <span className="block text-[13px] font-medium text-ink">{me.name}</span>
-                <span className="block text-[11.5px] text-ink-mute">{ROLE_LABEL[me.role]}</span>
+                <span className="block text-[14px] font-medium text-ink">{me.name}</span>
+                <span className="block text-[14px] text-ink-mute">{ROLE_LABEL[me.role]}</span>
               </span>
               <ChevronDown size={15} className={cx('text-ink-mute transition-transform duration-200', menu && 'rotate-180')} />
             </button>
             {menu && (
               <div role="menu" className="absolute right-0 mt-2 w-64 origin-top-right animate-scale-in overflow-hidden rounded-md border border-line bg-white py-1 shadow-lift">
-                <div className="border-b border-line px-3.5 py-2.5 text-[12.5px] leading-relaxed text-ink-soft"><span className="font-medium text-ink">{me.position}</span><br />{sectionName(db, me.sectionId)}</div>
+                <div className="border-b border-line px-3.5 py-2.5 text-[14px] leading-relaxed text-ink-soft"><span className="font-medium text-ink">{me.position}</span><br />{sectionName(db, me.sectionId)}</div>
                 <button role="menuitem" onClick={() => go('/profile')} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm transition-colors hover:bg-canvas"><User size={15} /> My profile</button>
                 {me.role === 'admin' && <button role="menuitem" onClick={() => go('/admin/periods')} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm transition-colors hover:bg-canvas"><Settings2 size={15} /> Rating rules</button>}
                 <button role="menuitem" onClick={() => signOut()} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm text-bad-700 transition-colors hover:bg-bad-50"><LogOut size={15} /> Sign out</button>

@@ -67,20 +67,20 @@ export function IpcrView() {
               return (
                 <Panel key={l.targetId}>
                   <TargetSummary db={db} t={t} />
-                  {t.unit && <p className="mt-2 text-[13px] text-ink-soft">Confirmed output <span className="num">{confirmedTotal.toLocaleString()}</span> {t.unit} (efficiency level <span className="num">{lvl}</span> on the matrix) · {delays} night{delays === 1 ? '' : 's'} with a delay note</p>}
-                  <p className="mt-1 text-[13px] text-ink-soft">Accomplishment stated: {l.actual}</p>
+                  {t.unit && <p className="mt-2 text-[14px] text-ink-soft">Confirmed output <span className="num">{confirmedTotal.toLocaleString()}</span> {t.unit} (efficiency level <span className="num">{lvl}</span> on the matrix) · {delays} night{delays === 1 ? '' : 's'} with a delay note</p>}
+                  <p className="mt-1 text-[14px] text-ink-soft">Accomplishment stated: {l.actual}</p>
                   <div className="mt-3 rounded border border-line p-3"><Rubric t={t} /></div>
                   <div className="mt-4 grid gap-4 md:grid-cols-2">
                     <div className="flex flex-col gap-3">
                       {t.dims.map((k: Dim) => (
                         <div key={k} className="flex flex-wrap items-center justify-between gap-3">
-                          <span className="w-24 text-[13px] font-medium">{DIM_LABEL[k]}</span>
-                          <span className="text-[12.5px] text-ink-mute">Self <span className="num text-ink">{l.self[k]}</span></span>
+                          <span className="w-24 text-[14px] font-medium">{DIM_LABEL[k]}</span>
+                          <span className="text-[14px] text-ink-mute">Self <span className="num text-ink">{l.self[k]}</span></span>
                           <ScoreInput label={`${DIM_LABEL[k]} rater rating`} value={s.q[k]} descriptors={t.descriptors[k]} onChange={(v: Score) => setSup((x) => ({ ...x, [l.targetId]: { ...s, q: { ...s.q, [k]: v } } }))} />
                         </div>
                       ))}
                       {lvl && t.dims.includes('e') && s.q.e !== lvl && (
-                        <button type="button" className="self-start text-[13px] font-medium text-brand-700 underline" onClick={() => setSup((x) => ({ ...x, [l.targetId]: { ...s, q: { ...s.q, e: lvl } } }))}>
+                        <button type="button" className="self-start text-[14px] font-medium text-brand-700 underline" onClick={() => setSup((x) => ({ ...x, [l.targetId]: { ...s, q: { ...s.q, e: lvl } } }))}>
                           Set efficiency to {lvl}, the level of the confirmed output
                         </button>
                       )}
@@ -90,7 +90,7 @@ export function IpcrView() {
                         <Field label="Reason for the different rating" htmlFor={`r-${t.id}`} required error={!s.reason.trim() ? 'Required because your rating differs from the self-rating.' : null}>
                           <Textarea id={`r-${t.id}`} value={s.reason} onChange={(e) => setSup((x) => ({ ...x, [l.targetId]: { ...s, reason: e.target.value } }))} />
                         </Field>
-                      ) : <p className="text-[13px] text-ink-mute">Same as the self-rating. A reason is needed only if you change a score.</p>}
+                      ) : <p className="text-[14px] text-ink-mute">Same as the self-rating. A reason is needed only if you change a score.</p>}
                     </div>
                   </div>
                 </Panel>

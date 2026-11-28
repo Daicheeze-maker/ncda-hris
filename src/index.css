@@ -4,6 +4,11 @@
 
 html { -webkit-text-size-adjust: 100%; }
 body { @apply bg-canvas font-sans text-ink antialiased; font-size: 14px; }
+/* phones: main text at 15-16px for line workers reading after a night shift; helper text stays at least 14px */
+@media (max-width: 639px) {
+  body { font-size: 16px; }
+  .text-sm { font-size: 15px; line-height: 1.45; }
+}
 :focus-visible { outline: 2px solid #1f6b3f; outline-offset: 2px; }
 input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; border-color: #1f6b3f; box-shadow: 0 0 0 3px rgba(31, 107, 63, 0.18); }
 input, select, textarea { transition: border-color .15s, box-shadow .15s; }
