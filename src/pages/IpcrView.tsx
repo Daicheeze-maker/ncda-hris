@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Printer, Send, Undo2, Lock } from 'lucide-react';
 import { useDB } from '../services/store';
@@ -24,11 +24,44 @@ export function IpcrView() {
   const [raterRemarks, setRaterRemarks] = useState('');
   const [ask, setAsk] = useState<null | 'send' | 'approve' | 'return'>(null);
   const [decisionRemarks, setDecisionRemarks] = useState('');
+  // The rater's review is kept on this device while it is in progress (there is no server draft for a review),
+  // so leaving the page or a dropped connection does not lose the scores and reasons.
+  const draftKey = ipcr ? `tallyx-review-draft:${me.id}:${ipcr.id}` : '';
+  const initial = useRef('');
+  const [restoredAt, setRestoredAt] = useState<string | null>(null);
+  const [keptAt, setKeptAt] = useState<string | null>(null);
+  const timeNow = () => new Date().toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' });
   useEffect(() => {
     if (!ipcr) return;
-    setSup(Object.fromEntries(ipcr.lines.map((l) => [l.targetId, { q: { ...(l.supervisor ?? l.self) }, reason: l.reason ?? '' }])));
-    setRaterRemarks(ipcr.raterRemarks ?? '');
+    const fresh = { sup: Object.fromEntries(ipcr.lines.map((l) => [l.targetId, { q: { ...(l.supervisor ?? l.self) }, reason: l.reason ?? '' }])), raterRemarks: ipcr.raterRemarks ?? '' };
+    let start = fresh;
+    setRestoredAt(null); setKeptAt(null);
+    if (ipcr.status === 'For review') {
+      try {
+        const saved = JSON.parse(localStorage.getItem(draftKey) || 'null');
+        if (saved?.sup) { start = { sup: saved.sup, raterRemarks: saved.raterRemarks ?? '' }; setRestoredAt(saved.at ?? null); }
+      } catch { /* no saved draft */ }
+    } else {
+      try { localStorage.removeItem(draftKey); } catch { /* ignore */ }
+    }
+    initial.current = JSON.stringify(fresh);
+    setSup(start.sup); setRaterRemarks(start.raterRemarks);
   }, [ipcr?.id, ipcr?.status]);
+  useEffect(() => {
+    if (!ipcr || ipcr.status !== 'For review' || !initial.current) return;
+    const now = JSON.stringify({ sup, raterRemarks });
+    if (now === initial.current) return; // nothing changed yet
+    const h = window.setTimeout(() => {
+      const at = timeNow();
+      try { localStorage.setItem(draftKey, JSON.stringify({ sup, raterRemarks, at })); setKeptAt(at); } catch { /* storage full or blocked */ }
+    }, 800);
+    return () => window.clearTimeout(h);
+  }, [sup, raterRemarks]);
+  const discardDraft = () => {
+    try { localStorage.removeItem(draftKey); } catch { /* ignore */ }
+    const fresh = JSON.parse(initial.current);
+    setSup(fresh.sup); setRaterRemarks(fresh.raterRemarks); setRestoredAt(null); setKeptAt(null);
+  };
 
   if (!ipcr || !emp) return <NotFound />;
   if (!canSeeRatingsOf(db, me, emp)) return <Unauthorized />;
@@ -55,6 +88,11 @@ export function IpcrView() {
         <IpcrHeader db={db} ipcr={ipcr} />
         {reviewing ? (
           <>
+            {restoredAt && (
+              <Notice tone="ok" title="Your unfinished review was restored">
+                Scores and reasons from {restoredAt} are back. <button type="button" className="font-medium underline" onClick={discardDraft}>Start over</button>
+              </Notice>
+            )}
             <Notice tone="info">Review each output against the descriptors and the output confirmed during the period. The employee's self-rating stays on record. If your rating differs, record the reason; every change is logged.</Notice>
             {ipcr.lines.map((l) => {
               const t = db.targets.find((x) => x.id === l.targetId)!;
@@ -102,6 +140,9 @@ export function IpcrView() {
                 <div className="text-sm">Self <span className="num">{fmt(r.self)}</span> → your rating <span className="num">{fmt(reviewAvg)}</span> {reviewBand && <RatingBadge label={reviewBand.label} score={reviewBand.score} />}</div>
                 <Button kind="primary" icon={<Send size={16} />} disabled={missingReason || incomplete} onClick={() => setAsk('send')}>Send for approval</Button>
               </div>
+              <p className="mt-2 text-right text-[14px] text-ink-mute" aria-live="polite">
+                {keptAt ? `Review kept on this device at ${keptAt}. It is sent only when you press Send for approval.` : 'Your review is kept on this device as you work, until you send it.'}
+              </p>
             </Panel>
           </>
         ) : (
@@ -125,7 +166,7 @@ export function IpcrView() {
       </div>
 
       <ConfirmDialog open={ask === 'send'} onClose={() => setAsk(null)} title="Send this IPCR for approval?" confirmLabel="Send for approval"
-        onConfirm={() => { if (run(() => reviewIpcr(ipcr.id, ipcr.lines.map((l) => ({ targetId: l.targetId, supervisor: sup[l.targetId].q, reason: sup[l.targetId].reason })), raterRemarks), 'Review saved and sent to the office head.')) { setAsk(null); nav('/team/reviews'); } }}>
+        onConfirm={() => { if (run(() => reviewIpcr(ipcr.id, ipcr.lines.map((l) => ({ targetId: l.targetId, supervisor: sup[l.targetId].q, reason: sup[l.targetId].reason })), raterRemarks), 'Review saved and sent to the office head.')) { try { localStorage.removeItem(draftKey); } catch { /* ignore */ } setAsk(null); nav('/team/reviews'); } }}>
         <p>Your rating: <span className="num">{fmt(reviewAvg)}</span>{reviewBand && ` (${reviewBand.label})`}. {ipcr.lines.filter((l) => differs(l.self, sup[l.targetId]?.q ?? null)).length} output rating(s) differ from the self-rating; each change and its reason is recorded.</p>
         <ul className="mt-2 list-disc pl-5">{ipcr.lines.map((l) => { const t = db.targets.find((x) => x.id === l.targetId)!; return <li key={l.targetId}>Self <QetCell q={l.self} dims={t.dims} /> → <QetCell q={sup[l.targetId]?.q ?? null} dims={t.dims} /></li>; })}</ul>
       </ConfirmDialog>
