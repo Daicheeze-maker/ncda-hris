@@ -106,7 +106,7 @@ export function Targets() {
     { key: 'c', header: 'Employee confirmed', cell: (t) => (t.to ? <Badge>Ended</Badge> : t.confirmedAt ? <Badge tone="ok">{fmtDate(t.confirmedAt)}</Badge> : <Badge tone="warn">Not yet</Badge>), sort: (t) => t.confirmedAt ?? '' },
     { key: 'a', header: <span className="sr-only">Actions</span>, className: 'text-right', cell: (t) => (
       <div className="flex justify-end gap-1">
-        {canSet(t.employeeId) && t.pitStopId && !t.to && <Button size="sm" kind="ghost" icon={<Shuffle size={14} />} onClick={() => { setMove(t); setMv({ stop: '', from: today() }); }}>Change station</Button>}
+        {canSet(t.employeeId) && t.pitStopId && !t.to && <Button size="sm" kind="ghost" icon={<Shuffle size={14} />} onClick={() => { setMove(t); setMv({ stop: '', from: today() }); }}>Change pit stop</Button>}
         {canSet(t.employeeId) && !t.to && <Button size="sm" kind="ghost" icon={<Pencil size={14} />} onClick={() => { setIsNew(false); setEdit(JSON.parse(JSON.stringify(t))); }}>Edit</Button>}
       </div>) },
   ];
@@ -127,8 +127,8 @@ export function Targets() {
         <DataTable rows={rows} columns={cols} rowKey={(t) => t.id} mobileTitle={(t) => nameOf(db, t.employeeId)} initialSort={{ key: 'e', dir: 'asc' }} empty={<EmptyState title="No targets match the filters" />} />
       </Panel>
       {edit && <TargetDialog key={edit.id || 'new'} initial={edit} isNew={isNew} employees={ratedEmployees} onClose={() => setEdit(null)} onSave={(t) => run(() => saveTarget(t), isNew ? 'Target added. The employee must confirm it.' : 'Target saved.') && setEdit(null)} />}
-      <Dialog open={!!move} onClose={() => setMove(null)} title={`Change station · ${moveEmp?.name ?? ''}`}
-        footer={<><Button onClick={() => setMove(null)}>Cancel</Button><Button kind="primary" disabled={!mv.stop || !mv.from} onClick={() => move && run(() => changeStation(move.id, mv.stop, mv.from), 'Station changed. The new target needs the employee\'s confirmation.') && setMove(null)}>Change station</Button></>}>
+      <Dialog open={!!move} onClose={() => setMove(null)} title={`Change pit stop · ${moveEmp?.name ?? ''}`}
+        footer={<><Button onClick={() => setMove(null)}>Cancel</Button><Button kind="primary" disabled={!mv.stop || !mv.from} onClick={() => move && run(() => changeStation(move.id, mv.stop, mv.from), 'Pit stop changed. The new target needs the employee\'s confirmation.') && setMove(null)}>Change pit stop</Button></>}>
         <div className="flex flex-col gap-4">
           <p className="text-sm text-ink-soft">Current: {stopName(db, move?.pitStopId ?? null)}, since {fmtDate(move?.from)}. The current target ends the day before the new assignment, and output logged so far stays with it.</p>
           <Field label="New pit stop" htmlFor="ms" required><Select id="ms" value={mv.stop} onChange={(e) => setMv((m) => ({ ...m, stop: e.target.value }))}><option value="">Choose</option>{db.pitStops.filter((s) => s.sectionId === moveEmp?.sectionId && s.id !== move?.pitStopId).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Field>
@@ -152,7 +152,7 @@ function TargetDialog({ initial, isNew, employees, onClose, onSave }: { initial:
     <Dialog open onClose={onClose} wide title={isNew ? 'Add target' : 'Edit target'} footer={<><Button onClick={onClose}>Cancel</Button><Button kind="primary" onClick={() => onSave(t)}>Save target</Button></>}>
       <div className="flex flex-col gap-4">
         {!isNew && initial.confirmedAt && <Notice tone="warn">Changing the target clears the employee's confirmation; the employee must confirm again.</Notice>}
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Employee" htmlFor="te" required><Select id="te" disabled={!isNew} value={t.employeeId} onChange={(e) => upd({ employeeId: e.target.value, pitStopId: null })}>{employees.map((e) => <option key={e.id} value={e.id}>{e.name} · {e.position}</option>)}</Select></Field>
           <Field label="OPCR program it supports" htmlFor="tp"><Select id="tp" value={t.opcrProgramId ?? ''} onChange={(e) => upd({ opcrProgramId: e.target.value || null })}><option value="">Not linked</option>{(['core', 'support', 'admin'] as OpcrCategory[]).map((c) => <optgroup key={c} label={CATEGORY_LABEL[c]}>{programs.filter((x) => x.category === c).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</optgroup>)}</Select></Field>
         </div>
@@ -164,7 +164,7 @@ function TargetDialog({ initial, isNew, employees, onClose, onSave }: { initial:
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="h-4 w-4 accent-brand-700" checked={counted} onChange={(e) => upd(e.target.checked ? { unit: 'heads', quantity: 1000, quantityLevels: [1400, 1200, 1000, 800] } : { unit: null, quantity: null, quantityLevels: null })} /> Output is counted daily (logged by the employee, confirmed by the line leader)</label>
         {counted && (
           <div className="rounded border border-line p-3">
-            <div className="grid gap-3 sm:grid-cols-5">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
               <Field label="Unit" htmlFor="tu"><Input id="tu" value={t.unit ?? ''} onChange={(e) => upd({ unit: e.target.value })} /></Field>
               {['5 from', '4 from', '3 from (target)', '2 from'].map((lab, i) => <Field key={i} label={`Rating ${lab}`} htmlFor={`lv${i}`}><Input id={`lv${i}`} inputMode="numeric" className="num" value={t.quantityLevels?.[i] ?? ''} onChange={(e) => setLevel(i, e.target.value.replace(/[^0-9]/g, ''))} /></Field>)}
             </div>
@@ -173,7 +173,7 @@ function TargetDialog({ initial, isNew, employees, onClose, onSave }: { initial:
         )}
         {t.dims.map((d) => (
           <fieldset key={d}><legend className="mb-1.5 text-[14px] font-medium">{DIM_LABEL[d]} descriptors</legend>
-            <div className="grid gap-2 sm:grid-cols-5">{[5, 4, 3, 2, 1].map((n, i) => <Input key={n} aria-label={`${DIM_LABEL[d]} rating ${n}`} placeholder={`${n}`} value={t.descriptors[d]?.[i] ?? ''} onChange={(e) => setDesc(d, i, e.target.value)} />)}</div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-5">{[5, 4, 3, 2, 1].map((n, i) => <Input key={n} aria-label={`${DIM_LABEL[d]} rating ${n}`} placeholder={`${n}`} value={t.descriptors[d]?.[i] ?? ''} onChange={(e) => setDesc(d, i, e.target.value)} />)}</div>
           </fieldset>
         ))}
       </div>
@@ -279,7 +279,7 @@ export function Reports() {
         actions={<div className="no-print flex gap-2"><Button icon={<Download size={16} />} onClick={exportCsv}>Export CSV</Button><Button icon={<Printer size={16} />} onClick={() => window.print()}>Print</Button></div>} />
       <div className="print-only mb-4 text-center"><div className="font-semibold">SUMMARY OF PERFORMANCE RATINGS</div><div className="text-sm">Naga City District Abattoir · {period.label} · sample data</div></div>
       <div className="flex flex-col gap-5">
-        <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_340px]">
           <StatRow>
             <Stat label="Employees rated" value={rows.length} note={period.label} />
             <Stat label="Approved" value={approved.length} note={`${rows.length - approved.length} not yet approved`} />

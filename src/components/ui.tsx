@@ -139,7 +139,7 @@ const TONE: Record<Tone, string> = {
   bad: 'bg-bad-50 text-bad-700 border-[#efcccc]',
 };
 export const Badge = ({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) => (
-  <span className={cx('inline-flex items-center gap-1 whitespace-nowrap rounded border px-1.5 py-0.5 text-[14px] font-medium leading-4', TONE[tone])}>{children}</span>
+  <span className={cx('inline-flex max-w-full items-center gap-1 rounded border sm:whitespace-nowrap px-1.5 py-0.5 text-[14px] font-medium leading-4', TONE[tone])}>{children}</span>
 );
 const IPCR_TONE: Record<IpcrStatus, Tone> = { Draft: 'neutral', 'For review': 'info', Reviewed: 'info', 'For approval': 'warn', Returned: 'bad', Approved: 'ok' };
 export const IpcrBadge = ({ status }: { status: IpcrStatus }) => <Badge tone={IPCR_TONE[status]}>{status === 'Approved' ? 'Approved · locked' : status}</Badge>;

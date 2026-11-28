@@ -3,6 +3,7 @@
 import { commit, getDB } from './store';
 import type { DB, Employee, Ipcr, QET, Role, Target, Dim, PitStop, Section, RatingBand } from '../lib/types';
 import { differs } from '../lib/rating';
+import { DIM_LABEL } from '../lib/types';
 
 export class ApiError extends Error {}
 
@@ -176,7 +177,7 @@ export function saveSelfRating(ipcrId: string, lines: { targetId: string; actual
       const wasReturned = i!.status === 'Returned';
       i!.status = 'For review'; i!.submittedAt = now(); i!.reviewedAt = null; i!.approverRemarks = wasReturned ? i!.approverRemarks : null;
       i!.history.push({ at: now(), by: me.id, action: wasReturned ? 'Corrected and resubmitted' : 'Self-rating submitted', remarks: null });
-      audit(db, wasReturned ? 'Resubmitted IPCR' : 'Submitted self-rating', i!.id, 'Self-rating: ' + i!.lines.map((l) => (['q', 'e', 't'] as Dim[]).filter((d) => l.self[d]).map((d) => `${d.toUpperCase()}${l.self[d]}`).join(' ')).join('; '));
+      audit(db, wasReturned ? 'Resubmitted IPCR' : 'Submitted self-rating', i!.id, 'Self-rating: ' + i!.lines.map((l) => (['q', 'e', 't'] as Dim[]).filter((d) => l.self[d]).map((d) => `${DIM_LABEL[d]} ${l.self[d]}`).join(', ')).join('; '));
     }
   });
 }
@@ -196,7 +197,7 @@ export function reviewIpcr(ipcrId: string, lines: { targetId: string; supervisor
       if (differs(line.self, l.supervisor) && !l.reason.trim()) deny('Record the reason for every rating that differs from the self-rating.');
       line.supervisor = l.supervisor; // the self-rating stays as submitted
       line.reason = differs(line.self, l.supervisor) ? l.reason.trim() : null;
-      if (differs(line.self, l.supervisor)) changes.push(t.dims.filter((d) => line.self[d] !== l.supervisor[d]).map((d) => `${d.toUpperCase()} ${line.self[d]}→${l.supervisor[d]}`).join(', ') + `. Reason: ${l.reason.trim()}`);
+      if (differs(line.self, l.supervisor)) changes.push(t.dims.filter((d) => line.self[d] !== l.supervisor[d]).map((d) => `${DIM_LABEL[d]} ${line.self[d]} → ${l.supervisor[d]}`).join(', ') + `. Reason: ${l.reason.trim()}`);
     }
     i!.raterRemarks = remarks.trim() || null;
     i!.status = 'For approval'; i!.reviewedAt = now();
@@ -249,9 +250,9 @@ export function rateProgram(id: string, actual: string, rating: QET) {
     if (!pr) deny('This program no longer exists.');
     if ((['q', 'e', 't'] as Dim[]).some((d) => !rating[d])) deny('Give a rating on quality, efficiency, and timeliness.');
     if (!actual.trim()) deny('Enter the actual accomplishment.');
-    const before = pr!.rating ? `Q${pr!.rating.q} E${pr!.rating.e} T${pr!.rating.t} → ` : '';
+    const before = pr!.rating ? `Quality ${pr!.rating.q}, Efficiency ${pr!.rating.e}, Timeliness ${pr!.rating.t} → ` : '';
     pr!.actual = actual.trim(); pr!.rating = rating; pr!.ratedAt = now();
-    audit(db, 'Rated OPCR program', pr!.name, `${before}Q${rating.q} E${rating.e} T${rating.t}`);
+    audit(db, 'Rated OPCR program', pr!.name, `${before}Quality ${rating.q}, Efficiency ${rating.e}, Timeliness ${rating.t}`);
   });
 }
 

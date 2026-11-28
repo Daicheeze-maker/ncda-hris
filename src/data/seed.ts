@@ -8,7 +8,7 @@ import type {
   Period, PitStop, QET, Score, Section, Target,
 } from '../lib/types';
 
-export const DB_VERSION = 6;
+export const DB_VERSION = 7;
 
 // deterministic PRNG so every fresh start looks the same
 let seed = 20261105;
@@ -256,7 +256,7 @@ const audit: AuditEntry[] = [
   { id: 'A1', at: '2026-07-01T08:00:00', actorId: admin, action: 'Imported employee list', entity: 'Employees', detail: '53 records from the PIS export; 7 encoded by hand' },
   { id: 'A2', at: '2026-07-01T08:30:00', actorId: head, action: 'Opened rating period', entity: 'Period S2-2026', detail: 'July to December 2026' },
   { id: 'A3', at: '2026-11-08T10:00:00', actorId: head, action: 'Returned IPCR', entity: `IPCR-S2-2026-${workerA[7].id}`, detail: 'Accomplishment does not match confirmed output' },
-  { id: 'A4', at: '2026-11-11T08:00:00', actorId: leaderA, action: 'Changed rating', entity: `IPCR-S2-2026-${lowWorker.id}`, detail: 'Q 3→2, E 3→2, T 3→2. Reason: recorded output is 74% of the target' },
+  { id: 'A4', at: '2026-11-11T08:00:00', actorId: leaderA, action: 'Changed rating', entity: `IPCR-S2-2026-${lowWorker.id}`, detail: 'Quality 3 → 2, Efficiency 3 → 2, Timeliness 3 → 2. Reason: recorded output is 74% of the target' },
 ];
 
 export function buildSeed(): DB {

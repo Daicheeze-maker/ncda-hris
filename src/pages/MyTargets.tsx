@@ -61,7 +61,7 @@ function PlainTarget({ t }: { t: Target }) {
     const lvl = quantityLevel(projected, t);
     const band = db.settings.bands.find((b) => b.score === lvl);
     return (
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-md bg-brand-50 p-3.5 sm:col-span-2">
           <div className="text-[14px] font-medium uppercase tracking-wide text-brand-700">Your target</div>
           <p className="mt-1 text-[17px] leading-snug text-ink">Finish <b className="num">{t.quantity.toLocaleString()}</b> {t.unit} by {fmtDate(end)} to be rated <b>Satisfactory</b>.</p>

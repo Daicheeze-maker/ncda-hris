@@ -29,6 +29,20 @@ export function MyIpcr() {
     setRemarks(ipcr.employeeRemarks ?? '');
   }, [ipcr?.id, ipcr?.status]);
   const history = useMemo(() => db.ipcrs.filter((i) => i.employeeId === me.id && i.periodId !== p.id), [db, me.id, p.id]);
+  // auto-save the draft about a second after the last change, so nothing is lost if the page is closed
+  const [dirty, setDirty] = useState(false);
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  useEffect(() => {
+    if (!dirty || !ipcr || !editable) return;
+    const h = window.setTimeout(() => {
+      try {
+        saveSelfRating(ipcr.id, ipcr.lines.map((l) => ({ targetId: l.targetId, actual: draft[l.targetId]?.actual ?? '', self: draft[l.targetId]?.self ?? {} })), remarks, false);
+        setSavedAt(new Date().toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' }));
+        setDirty(false);
+      } catch { /* the manual Save draft button still shows any error */ }
+    }, 1000);
+    return () => window.clearTimeout(h);
+  }, [dirty, draft, remarks]);
 
   if (!ipcr) return (<><PageHeader title="My IPCR" /><Panel><EmptyState title="No IPCR for this period">The office has not opened your IPCR for {p.label}.</EmptyState></Panel></>);
 
@@ -53,7 +67,7 @@ export function MyIpcr() {
               const d = draft[l.targetId] ?? { actual: '', self: {} };
               const total = t.unit ? totalOutput(db, t) : 0;
               const lvl = t.unit ? quantityLevel(total, t) : null;
-              const set = (patch: Partial<typeof d>) => setDraft((x) => ({ ...x, [l.targetId]: { ...d, ...patch } }));
+              const set = (patch: Partial<typeof d>) => { setDraft((x) => ({ ...x, [l.targetId]: { ...d, ...patch } })); setDirty(true); };
               return (
                 <Panel key={l.targetId}>
                   <TargetSummary db={db} t={t} />
@@ -67,8 +81,8 @@ export function MyIpcr() {
                     </Field>
                     <div className="flex flex-col gap-3">
                       {t.dims.map((k: Dim) => (
-                        <div key={k} className="flex items-start justify-between gap-4">
-                          <span className="w-24 pt-2.5 text-[14px] font-medium sm:pt-2">{DIM_LABEL[k]}</span>
+                        <div key={k} className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                          <span className="text-[14px] font-medium sm:w-24 sm:pt-2">{DIM_LABEL[k]}</span>
                           <ScoreInput label={`${DIM_LABEL[k]} self-rating`} value={d.self[k]} descriptors={t.descriptors[k]} onChange={(v: Score) => set({ self: { ...d.self, [k]: v } })} />
                         </div>
                       ))}
@@ -79,7 +93,7 @@ export function MyIpcr() {
               );
             })}
             <Panel>
-              <Field label="Remarks (optional)" htmlFor="rm"><Textarea id="rm" value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Anything your rater should know, such as delays or new tasks you were given" /></Field>
+              <Field label="Remarks (optional)" htmlFor="rm"><Textarea id="rm" value={remarks} onChange={(e) => { setRemarks(e.target.value); setDirty(true); }} placeholder="Anything your rater should know, such as delays or new tasks you were given" /></Field>
               <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="text-sm"><span className="mr-3 text-ink-mute"><span className="num text-ink">{given}</span> of <span className="num">{needed}</span> ratings given</span>Self-rating average: <span className="num">{fmt(selfAvg)}</span> {selfBand && <RatingBadge label={selfBand.label} score={selfBand.score} />}</div>
                 <div className="flex flex-col gap-2 sm:flex-row">
@@ -87,7 +101,10 @@ export function MyIpcr() {
                   <Button kind="primary" icon={<Send size={16} />} disabled={!complete} onClick={() => setAsk(true)}>Submit to rater</Button>
                 </div>
               </div>
-              {!complete && <p className="mt-2 text-right text-[14px] text-ink-mute">Enter the accomplishment and all ratings to submit.</p>}
+              <p className="mt-2 text-right text-[14px] text-ink-mute" aria-live="polite">
+                {dirty ? 'Saving…' : savedAt ? `Draft saved automatically at ${savedAt}.` : 'Your draft saves automatically as you type.'}
+                {!complete && ' Enter the accomplishment and all ratings to submit.'}
+              </p>
             </Panel>
           </>
         ) : (
@@ -95,7 +112,7 @@ export function MyIpcr() {
             {(ipcr.status === 'For review' || ipcr.status === 'For approval') && <SubmittedCard ipcr={ipcr} rater={nameOf(db, me.supervisorId)} self={ratingOf(db, ipcr).self} selfBand={ratingOf(db, ipcr).selfBand?.label ?? null} />}
             <IpcrHeader db={db} ipcr={ipcr} />
             <IpcrLines db={db} ipcr={ipcr} />
-            <div className="grid gap-5 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
               <div className="flex flex-col gap-5"><RemarksBlock ipcr={ipcr} /></div>
               <IpcrHistory db={db} ipcr={ipcr} />
             </div>

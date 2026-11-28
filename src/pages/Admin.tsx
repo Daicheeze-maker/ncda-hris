@@ -90,7 +90,7 @@ function EmployeeDialog({ initial, isNew, onClose, onSave }: { initial: Employee
   const raters = db.employees.filter((x) => x.active && x.id !== e.id && x.role !== 'employee');
   return (
     <Dialog open onClose={onClose} wide title={isNew ? 'Encode employee' : `Edit · ${initial.name}`} footer={<><Button onClick={onClose}>Cancel</Button><Button kind="primary" onClick={() => onSave(e)}>Save</Button></>}>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field label="PIS number" htmlFor="ep" required><Input id="ep" className="num" value={e.pisNo} disabled={!isNew && e.source === 'PIS import'} onChange={(x) => upd({ pisNo: x.target.value })} /></Field>
         <Field label="Full name" htmlFor="en" required><Input id="en" value={e.name} onChange={(x) => upd({ name: x.target.value })} /></Field>
         <Field label="Position" htmlFor="eo" required><Input id="eo" value={e.position} onChange={(x) => upd({ position: x.target.value })} /></Field>
@@ -112,6 +112,8 @@ export function AdminAccounts() {
   const [role, setRole] = useState('all');
   const [q, setQ] = useState('');
   const [ask, setAsk] = useState<{ id: string; active: boolean } | null>(null);
+  // a role change asks first: it changes what the person can see (error prevention)
+  const [askRole, setAskRole] = useState<{ id: string; from: Role; to: Role } | null>(null);
   const rows = db.accounts.filter((a) => (role === 'all' || a.role === role) && (!q || `${a.username} ${nameOf(db, a.employeeId)}`.toLowerCase().includes(q.toLowerCase())));
   return (
     <>
@@ -141,7 +143,7 @@ export function AdminAccounts() {
             columns={[
               { key: 'u', header: 'Username', cell: (a) => <span className="num text-[14px]">{a.username}</span>, sort: (a) => a.username },
               { key: 'n', header: 'Name', cell: (a) => nameOf(db, a.employeeId), sort: (a) => nameOf(db, a.employeeId), hideOnMobile: true },
-              { key: 'r', header: 'Role', cell: (a) => <Select aria-label={`Role of ${a.username}`} className="h-8 w-48 text-[14px]" value={a.role} disabled={a.employeeId === me.id} onChange={(e) => run(() => setAccount(a.employeeId, { role: e.target.value as Role }), 'Role changed.')}>{ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</Select> },
+              { key: 'r', header: 'Role', cell: (a) => <Select aria-label={`Role of ${a.username}`} className="h-8 w-48 text-[14px]" value={a.role} disabled={a.employeeId === me.id} onChange={(e) => setAskRole({ id: a.employeeId, from: a.role, to: e.target.value as Role })}>{ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}</Select> },
               { key: 's', header: 'Status', cell: (a) => <Badge tone={a.active ? 'ok' : 'neutral'}>{a.active ? 'Active' : 'Deactivated'}</Badge>, sort: (a) => (a.active ? 0 : 1) },
               { key: 'x', header: <span className="sr-only">Action</span>, className: 'text-right', cell: (a) => a.employeeId === me.id ? <span className="text-[14px] text-ink-mute">You</span> : <Button size="sm" kind={a.active ? 'ghost' : 'secondary'} onClick={() => setAsk({ id: a.employeeId, active: !a.active })}>{a.active ? 'Deactivate' : 'Reactivate'}</Button> },
             ]} />
@@ -150,6 +152,10 @@ export function AdminAccounts() {
       <ConfirmDialog open={!!ask} onClose={() => setAsk(null)} title={ask?.active ? 'Reactivate account?' : 'Deactivate account?'} confirmLabel={ask?.active ? 'Reactivate' : 'Deactivate'} tone={ask?.active ? 'primary' : 'danger'}
         onConfirm={() => { if (ask && run(() => setAccount(ask.id, { active: ask.active }), ask.active ? 'Account reactivated.' : 'Account deactivated.')) setAsk(null); }}>
         {ask?.active ? 'The person can sign in again.' : `${nameOf(db, ask?.id)} will no longer be able to sign in. Records and ratings are kept.`}
+      </ConfirmDialog>
+      <ConfirmDialog open={!!askRole} onClose={() => setAskRole(null)} title="Change this person's role?" confirmLabel="Change role"
+        onConfirm={() => { if (askRole && run(() => setAccount(askRole.id, { role: askRole.to }), 'Role changed.')) setAskRole(null); }}>
+        {askRole && <>{nameOf(db, askRole.id)} will change from <b>{ROLE_LABEL[askRole.from]}</b> to <b>{ROLE_LABEL[askRole.to]}</b>. This changes which pages and ratings they can see.</>}
       </ConfirmDialog>
     </>
   );
@@ -166,7 +172,7 @@ export function AdminStructure() {
     <>
       <PageHeader title="Sections and pit stops" description="Sections follow the office's IPCR matrices. Pit stops are the stations of the slaughter line; their exact number and names are still to be confirmed with the office."
         crumbs={[{ label: 'Administration' }, { label: 'Sections and pit stops' }]} actions={<Button kind="primary" icon={<Plus size={16} />} onClick={() => setSec({ id: '', name: '', floor: false })}>Add section</Button>} />
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {db.sections.map((s) => {
           const stops = db.pitStops.filter((p) => p.sectionId === s.id).sort((a, b) => a.order - b.order);
           return (
@@ -190,7 +196,7 @@ export function AdminStructure() {
         </div>
       </Dialog>
       <Dialog open={!!stop} onClose={() => setStop(null)} title={stop?.id ? 'Edit pit stop' : 'Add pit stop'} footer={<><Button onClick={() => setStop(null)}>Cancel</Button><Button kind="primary" onClick={() => stop && run(() => savePitStop(stop), 'Pit stop saved.') && setStop(null)}>Save</Button></>}>
-        <div className="grid gap-4 sm:grid-cols-[1fr_100px]">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_100px]">
           <Field label="Name" htmlFor="pn" required><Input id="pn" value={stop?.name ?? ''} onChange={(e) => setStop((s) => s && { ...s, name: e.target.value })} /></Field>
           <Field label="Order" htmlFor="po"><Input id="po" inputMode="numeric" value={stop?.order ?? ''} onChange={(e) => setStop((s) => s && { ...s, order: Number(e.target.value.replace(/\D/g, '')) || 0 })} /></Field>
         </div>
@@ -214,7 +220,7 @@ export function AdminPeriods() {
     <>
       <PageHeader title="Periods and rating rules" description="The SPMS rating period is semestral. Adjectival ranges and OPCR weights are set here so they match the office's own rules."
         crumbs={[{ label: 'Administration' }, { label: 'Periods and rating rules' }]} />
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Panel title="Rating periods" pad={false} actions={<Button size="sm" icon={<Plus size={14} />} onClick={() => run(() => addPeriod(), 'Next period added.')}>Add next period</Button>}>
           <ul className="divide-y divide-line">{periods.map((p) => (
             <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-3">

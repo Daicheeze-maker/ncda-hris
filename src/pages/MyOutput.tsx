@@ -47,7 +47,7 @@ export function TargetProgress({ db, t, compact }: { db: DB; t: Target; compact?
       <dl className={`mt-2 grid gap-x-6 gap-y-1 text-[14px] ${compact ? 'grid-cols-1' : 'sm:grid-cols-3'}`}>
         <div><dt className="inline text-ink-mute">Confirmed by line leader: </dt><dd className="num inline">{confirmed.toLocaleString()}</dd></div>
         <div><dt className="inline text-ink-mute">Days elapsed: </dt><dd className="num inline">{prog.done} of {prog.total}</dd></div>
-        <div><dt className="inline text-ink-mute">At this pace by {fmtDate(end)}: </dt><dd className="inline"><span className="num">{projected.toLocaleString()}</span>{band && <> · level {lvl} ({band.label})</>}</dd></div>
+        <div>{band ? <><dt className="inline">On pace for </dt><dd className="inline"><b>{band.label}</b> <span className="text-ink-mute">(about <span className="num">{projected.toLocaleString()}</span> by {fmtDate(end)})</span></dd></> : <><dt className="inline text-ink-mute">By {fmtDate(end)} at this pace: </dt><dd className="num inline">{projected.toLocaleString()}</dd></>}</div>
       </dl>
     </div>
   );
@@ -117,7 +117,7 @@ export function LogOutput() {
   return (
     <>
       <PageHeader title="Log output" description="Record what you finished at your pit stop. Your line leader confirms or corrects it the next day." crumbs={[{ label: 'My work' }, { label: 'Log output' }]} />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,480px)_1fr]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,480px)_1fr]">
         <form onSubmit={submit} className="rounded-md border border-line bg-white shadow-card" noValidate>
           <div className="flex flex-col gap-4 p-4">
             {error && <Notice tone="bad">{error}</Notice>}

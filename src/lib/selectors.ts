@@ -38,7 +38,7 @@ export function flagsFor(db: DB, e: Employee): Flag[] {
   const prevI = prevP ? ipcrOf(db, e.id, prevP.id) : undefined;
   const prev = prevI?.status === 'Approved' ? ratingOf(db, prevI) : null;
   const out: Flag[] = [];
-  if (isLow(cur.band) && prev && isLow(prev.band)) out.push({ kind: 'twoLow', text: `${cur.band!.label} this period and ${prev.band!.label} last period` });
+  if (isLow(cur.band) && prev && isLow(prev.band)) out.push({ kind: 'twoLow', text: `Low two periods in a row (${prev.band!.label}, then ${cur.band!.label})` });
   else if (isLow(cur.band)) out.push({ kind: 'low', text: `${cur.band!.label} this period` });
   if (cur.band?.score === 5) out.push({ kind: 'outstanding', text: 'Outstanding this period' });
   return out;
