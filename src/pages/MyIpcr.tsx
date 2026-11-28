@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, ChevronDown, ChevronRight, Save, Send } from 'lucide-react';
+import { Check, Save, Send } from 'lucide-react';
 import { useDB } from '../services/store';
 import { useMe } from '../lib/session';
 import { saveSelfRating } from '../services/api';
@@ -9,8 +9,11 @@ import { DIM_LABEL } from '../lib/types';
 import { currentPeriod, fmtDate, ipcrOf, nameOf, ratingOf, totalOutput } from '../lib/selectors';
 import type { Ipcr } from '../lib/types';
 import { fmt, lineAverage, quantityLevel } from '../lib/rating';
-import { Button, ConfirmDialog, DataTable, EmptyState, Field, IpcrBadge, Notice, PageHeader, Panel, RatingBadge, ScoreInput, Textarea, useAction } from '../components/ui';
-import { IpcrHeader, IpcrHistory, IpcrLines, IpcrSteps, RemarksBlock, Rubric, TargetSummary } from '../components/IpcrParts';
+import { Button, ConfirmDialog, DataTable, EmptyState, Field, IpcrBadge, Notice, PageHeader, Panel, RatingBadge, ScoreChoices, Textarea, useAction } from '../components/ui';
+import { IpcrHeader, IpcrHistory, IpcrLines, IpcrSteps, RemarksBlock, TargetSummary } from '../components/IpcrParts';
+
+// one plain question under each dimension name
+const DIM_HINT: Record<Dim, string> = { q: 'How well was the work done?', e: 'How much of the target did you finish?', t: 'Was the work done on time?' };
 
 export function MyIpcr() {
   const db = useDB();
@@ -21,7 +24,6 @@ export function MyIpcr() {
   const editable = ipcr && (ipcr.status === 'Draft' || ipcr.status === 'Returned');
   const [draft, setDraft] = useState<Record<string, { actual: string; self: QET }>>({});
   const [remarks, setRemarks] = useState('');
-  const [open, setOpen] = useState<Record<string, boolean>>({});
   const [ask, setAsk] = useState(false);
   useEffect(() => {
     if (!ipcr) return;
@@ -51,6 +53,7 @@ export function MyIpcr() {
   const needed = ipcr.lines.reduce((s, l) => s + db.targets.find((x) => x.id === l.targetId)!.dims.length, 0);
   const given = ipcr.lines.reduce((s, l) => { const t = db.targets.find((x) => x.id === l.targetId)!; return s + t.dims.filter((k) => draft[l.targetId]?.self[k]).length; }, 0);
   const selfAvg = (() => { const xs = ipcr.lines.map((l) => lineAverage(draft[l.targetId]?.self ?? null, db.targets.find((x) => x.id === l.targetId)!.dims)); return xs.every((x) => x != null) ? (xs as number[]).reduce((a, b) => a + b, 0) / xs.length : null; })();
+  const levels = Object.fromEntries(db.settings.bands.map((b) => [b.score, b.label]));
   const selfBand = selfAvg == null ? null : [...db.settings.bands].sort((a, b) => b.min - a.min).find((b) => selfAvg >= b.min);
 
   return (
@@ -61,33 +64,33 @@ export function MyIpcr() {
         {editable ? (
           <>
             {ipcr.status === 'Returned' && <Notice tone="bad" title="Returned for correction">{ipcr.approverRemarks}</Notice>}
-            <Notice tone="info">Rate yourself from 1 to 5 on each dimension, using the descriptors and your recorded output. Your self-rating is kept as you submit it. Your rater may give a different rating, but must record the reason.</Notice>
-            {ipcr.lines.map((l) => {
+            <Notice tone="info" title="How to rate yourself">For each output, pick the sentence that best describes your work for <b>Quality</b>, <b>Efficiency</b> and <b>Timeliness</b>. Your answers are kept on record, even if your rater gives a different rating later.</Notice>
+            {ipcr.lines.map((l, idx) => {
               const t = db.targets.find((x) => x.id === l.targetId)!;
               const d = draft[l.targetId] ?? { actual: '', self: {} };
               const total = t.unit ? totalOutput(db, t) : 0;
               const lvl = t.unit ? quantityLevel(total, t) : null;
               const set = (patch: Partial<typeof d>) => { setDraft((x) => ({ ...x, [l.targetId]: { ...d, ...patch } })); setDirty(true); };
+              const doneHere = t.dims.filter((k) => d.self[k]).length;
               return (
                 <Panel key={l.targetId}>
-                  <TargetSummary db={db} t={t} />
-                  <button className="mt-3 flex items-center gap-1 text-[14px] font-medium text-brand-700" onClick={() => setOpen((o) => ({ ...o, [t.id]: !o[t.id] }))} aria-expanded={!!open[t.id]}>
-                    {open[t.id] ? <ChevronDown size={15} /> : <ChevronRight size={15} />} Descriptors for each rating
-                  </button>
-                  {open[t.id] && <div className="mt-2 rounded border border-line p-3"><Rubric t={t} /></div>}
-                  <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_auto]">
-                    <Field label="Actual accomplishment" htmlFor={`a-${t.id}`} required hint={t.unit ? `Filled in from your logged output (${total.toLocaleString()} ${t.unit}). Edit if needed.` : undefined}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-[14px] font-medium text-brand-700">Output {idx + 1} of {ipcr.lines.length}</span>
+                    <span className="text-[14px] text-ink-mute"><span className="num text-ink">{doneHere}</span> of {t.dims.length} rated</span>
+                  </div>
+                  <div className="mt-2"><TargetSummary db={db} t={t} /></div>
+                  <div className="mt-4">
+                    <Field label="Step 1 · What did you accomplish?" htmlFor={`a-${t.id}`} required hint={t.unit ? `Filled in from your logged output (${total.toLocaleString()} ${t.unit}). Change it only if something is missing.` : 'Write what you finished this period, in a few words.'}>
                       <Textarea id={`a-${t.id}`} value={d.actual} onChange={(e) => set({ actual: e.target.value })} />
                     </Field>
-                    <div className="flex flex-col gap-3">
-                      {t.dims.map((k: Dim) => (
-                        <div key={k} className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-                          <span className="text-[14px] font-medium sm:w-24 sm:pt-2">{DIM_LABEL[k]}</span>
-                          <ScoreInput label={`${DIM_LABEL[k]} self-rating`} value={d.self[k]} descriptors={t.descriptors[k]} onChange={(v: Score) => set({ self: { ...d.self, [k]: v } })} />
-                        </div>
-                      ))}
-                      {lvl && <p className="text-[14px] text-ink-mute">Your recorded output so far matches efficiency level <span className="num">{lvl}</span> on the target matrix.</p>}
-                    </div>
+                  </div>
+                  <h2 className="mt-5 text-[16px] font-semibold text-ink">Step 2 · Rate yourself</h2>
+                  {lvl && t.dims.includes('e') && <p className="text-[14px] text-ink-soft">Tip: your logged output matches <b>Efficiency {lvl}</b>.</p>}
+                  <div className="mt-3 grid grid-cols-1 gap-5 lg:grid-cols-3">
+                    {t.dims.map((k: Dim) => (
+                      <ScoreChoices key={k} label={DIM_LABEL[k]} hint={DIM_HINT[k]} value={d.self[k]} descriptors={t.descriptors[k]} levels={levels}
+                        onChange={(v: Score) => set({ self: { ...d.self, [k]: v } })} />
+                    ))}
                   </div>
                 </Panel>
               );

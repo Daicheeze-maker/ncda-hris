@@ -2,9 +2,9 @@
 import type { ReactNode } from 'react';
 import type { DB, Dim, Ipcr, QET, Target } from '../lib/types';
 import { DIM_LABEL, CATEGORY_LABEL } from '../lib/types';
-import { band, differs, finalQET, fmt, lineAverage } from '../lib/rating';
+import { band, differs, fmt, lineAverage } from '../lib/rating';
 import { fmtDate, fmtDateTime, nameOf, ratingOf, sectionName, stopName, totalOutput, empById } from '../lib/selectors';
-import { Badge, IpcrBadge, Panel, RatingBadge } from './ui';
+import { Badge, IpcrBadge, Panel, RatingBadge, cx } from './ui';
 
 export function QetCell({ q, dims }: { q: QET | null; dims: Dim[] }) {
   if (!q || dims.some((d) => !q[d])) return <span className="text-ink-mute">—</span>;
@@ -34,50 +34,51 @@ export function IpcrHeader({ db, ipcr, extra }: { db: DB; ipcr: Ipcr; extra?: Re
   );
 }
 
-/** The output lines with the self-rating, the rater's rating, the reason, and the rating that counts. */
+/**
+ * The output lines. The rater's rating sits on top because it is the one that counts; the employee's own
+ * self-rating stays underneath, unchanged, so both can always be seen side by side in time.
+ */
 export function IpcrLines({ db, ipcr }: { db: DB; ipcr: Ipcr }) {
-  const showRater = ipcr.lines.some((l) => l.supervisor);
+  const emp = empById(db, ipcr.employeeId);
+  const rater = nameOf(db, emp?.supervisorId);
+  const first = emp?.name.split(' ')[0] ?? 'the employee';
   return (
     <Panel title="Outputs and ratings" pad={false}>
-      <div className="hidden overflow-x-auto md:block">
-        <table className="w-full text-sm">
-          <thead><tr className="border-b border-line bg-[#f8f9fa] text-left text-[14px] text-ink-soft">
-            <th className="px-3 py-2.5 font-semibold">Output and success indicator</th><th className="px-3 py-2.5 font-semibold">Actual accomplishment</th>
-            <th className="px-3 py-2.5 font-semibold">Self-rating</th>{showRater && <th className="px-3 py-2.5 font-semibold">Rater</th>}<th className="px-3 py-2.5 font-semibold">Counts</th>
-          </tr></thead>
-          <tbody>
-            {ipcr.lines.map((l) => {
-              const t = db.targets.find((x) => x.id === l.targetId)!;
-              return (
-                <tr key={l.targetId} className="border-b border-line align-top last:border-0">
-                  <td className="px-3 py-3"><TargetSummary db={db} t={t} /></td>
-                  <td className="px-3 py-3 text-ink-soft">{l.actual || '—'}</td>
-                  <td className="px-3 py-3"><QetCell q={l.self} dims={t.dims} /></td>
-                  {showRater && <td className="px-3 py-3"><QetCell q={l.supervisor} dims={t.dims} />{l.reason && <div className="mt-1 max-w-[260px] text-[14px] text-ink-soft">Reason: {l.reason}</div>}</td>}
-                  <td className="px-3 py-3"><QetCell q={ipcr.status === 'Draft' ? null : finalQET(l)} dims={t.dims} /></td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <ul className="divide-y divide-line md:hidden">
-        {ipcr.lines.map((l) => {
+      <ul className="divide-y divide-line">
+        {ipcr.lines.map((l, idx) => {
           const t = db.targets.find((x) => x.id === l.targetId)!;
+          const rated = !!l.supervisor && ipcr.status !== 'For review';
+          const same = rated && !differs(l.self, l.supervisor);
           return (
-            <li key={l.targetId} className="px-4 py-3 text-sm">
+            <li key={l.targetId} className="px-4 py-4">
+              <div className="text-[14px] font-medium text-ink-mute">Output {idx + 1}</div>
               <TargetSummary db={db} t={t} />
-              <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[14px]">
-                <dt className="text-ink-mute">Actual</dt><dd>{l.actual || '—'}</dd>
-                <dt className="text-ink-mute">Self-rating</dt><dd><QetCell q={l.self} dims={t.dims} /></dd>
-                {l.supervisor && <><dt className="text-ink-mute">Rater</dt><dd><QetCell q={l.supervisor} dims={t.dims} />{l.reason && <div className="text-ink-soft">Reason: {l.reason}</div>}</dd></>}
-                <dt className="text-ink-mute">Counts</dt><dd><QetCell q={ipcr.status === 'Draft' ? null : finalQET(l)} dims={t.dims} /></dd>
-              </dl>
+              <p className="mt-1.5 text-[14px] text-ink-soft"><span className="font-medium text-ink">Accomplishment:</span> {l.actual || '—'}</p>
+              <div className="mt-3 grid grid-cols-1 gap-2">
+                {ipcr.status !== 'Draft' && (
+                  <div className={cx('rounded-md border px-3 py-2.5', rated ? 'border-brand-600/40 bg-brand-50' : 'border-dashed border-line bg-canvas')}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-[14px] font-semibold text-ink">Rater’s rating · {rater}</span>
+                      {rated && <Badge tone="ok">This rating counts</Badge>}
+                    </div>
+                    {rated ? (
+                      <div className="mt-1"><QetCell q={l.supervisor} dims={t.dims} />
+                        {same ? <p className="mt-1 text-[14px] text-ink-soft">Same as the self-rating.</p> : l.reason && <p className="mt-1 text-[14px] text-ink-soft"><span className="font-medium text-ink">Reason for the change:</span> {l.reason}</p>}
+                      </div>
+                    ) : <p className="mt-1 text-[14px] text-ink-mute">Not rated yet.</p>}
+                  </div>
+                )}
+                <div className="rounded-md border border-line bg-white px-3 py-2.5">
+                  <span className="text-[14px] font-semibold text-ink">{ipcr.status === 'Draft' ? 'Self-rating (draft)' : `Self-rating by ${first}`}</span>
+                  {ipcr.status !== 'Draft' && <span className="text-[14px] text-ink-mute"> · original, kept on record</span>}
+                  <div className="mt-1"><QetCell q={l.self} dims={t.dims} /></div>
+                </div>
+              </div>
             </li>
           );
         })}
       </ul>
-      <div className="border-t border-line px-4 py-2.5 text-[14px] text-ink-soft">Each output is the average of its scores; the IPCR rating is the average of the outputs. The self-rating is kept as submitted; the rater's rating counts once the IPCR is reviewed.</div>
+      <div className="border-t border-line px-4 py-2.5 text-[14px] text-ink-soft">Each output is the average of its scores; the IPCR rating is the average of the outputs. The self-rating is never overwritten; the rater’s rating counts once the IPCR is reviewed.</div>
     </Panel>
   );
 }

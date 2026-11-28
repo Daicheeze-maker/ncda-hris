@@ -111,10 +111,15 @@ export function IpcrView() {
                   <div className="mt-4 grid gap-4 md:grid-cols-2">
                     <div className="flex flex-col gap-3">
                       {t.dims.map((k: Dim) => (
-                        <div key={k} className="flex flex-wrap items-center justify-between gap-3">
-                          <span className="w-24 text-[14px] font-medium">{DIM_LABEL[k]}</span>
-                          <span className="text-[14px] text-ink-mute">Self <span className="num text-ink">{l.self[k]}</span></span>
-                          <ScoreInput label={`${DIM_LABEL[k]} rater rating`} value={s.q[k]} descriptors={t.descriptors[k]} onChange={(v: Score) => setSup((x) => ({ ...x, [l.targetId]: { ...s, q: { ...s.q, [k]: v } } }))} />
+                        <div key={k} className="rounded-md border border-line p-3">
+                          {/* the rater's own score first; the employee's self-rating stays below, unchanged */}
+                          <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                            <span className="text-[14px] font-semibold sm:pt-2">{DIM_LABEL[k]} · your rating</span>
+                            <ScoreInput label={`${DIM_LABEL[k]} rater rating`} value={s.q[k]} descriptors={t.descriptors[k]} onChange={(v: Score) => setSup((x) => ({ ...x, [l.targetId]: { ...s, q: { ...s.q, [k]: v } } }))} />
+                          </div>
+                          <p className="mt-2 border-t border-line pt-2 text-[14px] text-ink-soft">
+                            Employee’s self-rating (kept): <span className="num font-semibold text-ink">{l.self[k] ?? '—'}</span>{l.self[k] && t.descriptors[k] ? ` · ${t.descriptors[k]![5 - l.self[k]!]}` : ''}
+                          </p>
                         </div>
                       ))}
                       {lvl && t.dims.includes('e') && s.q.e !== lvl && (

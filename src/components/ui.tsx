@@ -1,7 +1,7 @@
 // Shared UI components. One design system for every module.
 import { createContext, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, CheckCircle2, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Inbox, X } from 'lucide-react';
+import { AlertTriangle, Check, CheckCircle2, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Inbox, X } from 'lucide-react';
 import type { IpcrStatus, LogStatus } from '../lib/types';
 import { getDB, restoreDB } from '../services/store';
 
@@ -345,7 +345,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={push}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 p-4 sm:items-end">
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 p-4 pb-24 sm:items-end lg:pb-4">
         {items.map((t) => (
           <div key={t.id} className={cx('pointer-events-auto flex max-w-sm animate-toast-in items-start gap-2 rounded-md border border-l-4 bg-white px-3.5 py-2.5 text-sm shadow-lift', t.tone === 'ok' ? 'border-[#cfe3d6] border-l-ok-600' : 'border-[#efcccc] border-l-bad-600')}>
             {t.tone === 'ok' ? <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-ok-600" /> : <AlertTriangle size={17} className="mt-0.5 shrink-0 text-bad-600" />}
@@ -397,6 +397,39 @@ export function ScoreInput({ value, onChange, label, disabled, descriptors }: { 
             : <span className="text-ink-mute">Point at a score to see what it means</span>}
         </p>
       )}
+    </fieldset>
+  );
+}
+
+/**
+ * Self-rating for people who are not used to computers: the five choices are written out as sentences,
+ * largest first, and the whole row is the tap target (no hovering needed on a phone).
+ */
+export function ScoreChoices({ value, onChange, label, hint, descriptors, levels }: {
+  value: number | undefined; onChange: (v: 1 | 2 | 3 | 4 | 5) => void; label: string; hint?: string; descriptors?: string[]; levels?: Partial<Record<number, string>>;
+}) {
+  const name = useId();
+  return (
+    <fieldset>
+      <legend className="text-[16px] font-semibold text-ink">{label}</legend>
+      {hint && <p className="text-[14px] text-ink-soft">{hint}</p>}
+      <div className="mt-2 flex flex-col gap-2">
+        {[5, 4, 3, 2, 1].map((n, i) => {
+          const on = value === n;
+          return (
+            <label key={n} className={cx('flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2.5 transition-colors duration-150 focus-within:ring-2 focus-within:ring-brand-600',
+              on ? 'border-brand-700 bg-brand-50' : 'border-line bg-white hover:border-brand-600 hover:bg-brand-50/60')}>
+              <input type="radio" className="sr-only" name={name} value={n} checked={on} onChange={() => onChange(n as 1 | 2 | 3 | 4 | 5)} />
+              <span aria-hidden className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-mono text-[16px] font-semibold', on ? 'bg-brand-700 text-white' : 'bg-canvas text-ink')}>{n}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] leading-snug text-ink">{descriptors?.[i] ?? `Score ${n}`}</span>
+                {levels?.[n] && <span className="block text-[14px] text-ink-mute">{n} · {levels[n]}</span>}
+              </span>
+              {on && <Check size={20} aria-hidden className="shrink-0 text-brand-700" />}
+            </label>
+          );
+        })}
+      </div>
     </fieldset>
   );
 }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3, Building2, CalendarRange, CheckSquare, ClipboardCheck, ClipboardList, FileCheck2, FileText, Gauge, History,
-  LogOut, Menu, PenLine, Settings2, ShieldCheck, Target as TargetIcon, User, Users, X, ChevronDown,
+  Home, LogOut, Menu, PenLine, Settings2, ShieldCheck, Target as TargetIcon, User, Users, X, ChevronDown,
 } from 'lucide-react';
 import { useDB } from '../services/store';
 import { useMe, useSession } from '../lib/session';
@@ -67,6 +67,31 @@ export function navFor(db: DB, me: Employee): Group[] {
   return groups;
 }
 
+/**
+ * The phone bar: the four things a person does most, as icon + word, always at the bottom within thumb
+ * reach (like the apps people already use). The full menu stays behind the ☰ button.
+ */
+export function tabsFor(db: DB, me: Employee): Item[] {
+  const all = navFor(db, me).flatMap((g) => g.items);
+  const pick = (to: string, label: string, icon: ReactNode) => { const it = all.find((x) => x.to === to); return it ? [{ ...it, label, icon }] : []; };
+  const home = pick('/', 'Home', <Home size={22} />);
+  let tabs: Item[];
+  if (me.role === 'employee') {
+    tabs = [
+      ...pick('/log', 'Log output', <PenLine size={22} />), ...pick('/my/output', 'My output', <ClipboardList size={22} />),
+      ...pick('/my/targets', 'My targets', <TargetIcon size={22} />), ...pick('/my/ipcr', 'My IPCR', <FileText size={22} />),
+    ];
+    if (tabs.length < 4) tabs = [...home, ...tabs]; // office staff without nightly output
+  } else if (me.role === 'office_head') {
+    tabs = [...home, ...pick('/approvals', 'Approvals', <FileCheck2 size={22} />), ...pick('/opcr', 'OPCR', <Building2 size={22} />), ...pick('/reports', 'Summary', <BarChart3 size={22} />)];
+  } else if (me.role === 'admin') {
+    tabs = [...home, ...pick('/admin/employees', 'Employees', <Users size={22} />), ...pick('/admin/accounts', 'Accounts', <ShieldCheck size={22} />), ...pick('/my/ipcr', 'My IPCR', <FileText size={22} />)];
+  } else {
+    tabs = [...home, ...pick('/team/output', 'Confirm', <CheckSquare size={22} />), ...pick('/team/reviews', 'Reviews', <ClipboardCheck size={22} />), ...pick('/my/ipcr', 'My IPCR', <FileText size={22} />)];
+  }
+  return tabs.slice(0, 5);
+}
+
 const initials = (name: string) => name.split(' ').filter((w) => /^[A-Z][a-z]/.test(w)).map((w) => w[0]).slice(0, 2).join('');
 
 export function Layout() {
@@ -74,6 +99,7 @@ export function Layout() {
   const me = useMe();
   const { signOut } = useSession();
   const nav = useMemo(() => navFor(db, me), [db, me]);
+  const tabs = useMemo(() => tabsFor(db, me), [db, me]);
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -184,12 +210,34 @@ export function Layout() {
             )}
           </div>
         </header>
-        <main id="main" className="mx-auto max-w-[1240px] px-4 py-5 sm:px-6 sm:py-7">
+        <main id="main" className={cx('mx-auto max-w-[1240px] px-4 py-5 sm:px-6 sm:py-7', tabs.length > 0 && 'pb-28 lg:pb-7')}>
           <div key={loc.pathname} className="animate-page-in">
             <Outlet />
           </div>
         </main>
       </div>
+      {/* phone and tablet: bottom bar with the main tasks */}
+      {tabs.length > 0 && (
+        <nav aria-label="Main tasks" className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 backdrop-blur lg:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+          <ul className="mx-auto grid max-w-lg" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+            {tabs.map((t) => (
+              <li key={t.to}>
+                <NavLink to={t.to} end={t.to === '/'} className="group flex flex-col items-center gap-1 px-1 pb-2 pt-2.5">
+                  {({ isActive }) => (
+                    <>
+                      <span className={cx('relative flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-150', isActive ? 'bg-brand-100 text-brand-800' : 'text-ink-soft group-active:bg-canvas')}>
+                        {t.icon}
+                        {t.count != null && <span aria-hidden className="absolute -right-0.5 -top-1 min-w-[18px] rounded-full bg-gold-400 px-1 text-center font-mono text-[12px] font-semibold leading-[18px] text-brand-900">{t.count}</span>}
+                      </span>
+                      <span className={cx('max-w-full truncate text-[13px] leading-tight', isActive ? 'font-semibold text-ink' : 'text-ink-soft')}>{t.label}{t.count != null && <span className="sr-only">{`, ${t.count} waiting`}</span>}</span>
+                    </>
+                  )}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
     </div>
   );
 }
