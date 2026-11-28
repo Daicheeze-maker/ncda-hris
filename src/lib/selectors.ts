@@ -1,4 +1,4 @@
-import type { DB, Employee, Ipcr, Target } from './types';
+import type { DB, Dim, Employee, Ipcr, Target } from './types';
 import { band, ipcrAverage, isLow } from './rating';
 
 /** Local calendar date (YYYY-MM-DD); toISOString would give the UTC date. */
@@ -16,6 +16,14 @@ export const activeTargets = (db: DB, employeeId: string, periodId: string, on =
 export const countedTargets = (db: DB, employeeId: string, periodId: string) => activeTargets(db, employeeId, periodId).filter((t) => t.unit);
 
 export const logsOf = (db: DB, targetId: string) => db.logs.filter((l) => l.targetId === targetId);
+/** Average of the worker's end-of-shift self-ratings for one output, per dimension. */
+export function shiftAverages(db: DB, targetId: string): { n: number; avg: Partial<Record<Dim, number>> } {
+  const rs = (db.shiftRatings ?? []).filter((r) => r.targetId === targetId);
+  const avg: Partial<Record<Dim, number>> = {};
+  for (const d of ['q', 'e', 't'] as Dim[]) { const xs = rs.map((r) => r.rating[d]).filter(Boolean) as number[]; if (xs.length) avg[d] = xs.reduce((a, b) => a + b, 0) / xs.length; }
+  return { n: rs.length, avg };
+}
+
 export const totalOutput = (db: DB, t: Target, onlyConfirmed = false) =>
   logsOf(db, t.id).filter((l) => !onlyConfirmed || l.status !== 'Logged').reduce((s, l) => s + l.quantity, 0);
 

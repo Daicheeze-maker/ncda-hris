@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3, Building2, CalendarRange, CheckSquare, ClipboardCheck, ClipboardList, FileCheck2, FileText, Gauge, History,
-  Home, LogOut, Menu, PenLine, Settings2, ShieldCheck, Target as TargetIcon, User, Users, X, ChevronDown,
+  Home, LogOut, MoreHorizontal, PenLine, Star, Settings2, ShieldCheck, Target as TargetIcon, User, Users, X, ChevronDown,
 } from 'lucide-react';
 import { useDB } from '../services/store';
 import { useMe, useSession } from '../lib/session';
@@ -15,18 +15,34 @@ import { Logo } from './Logo';
 interface Item { to: string; label: string; icon: ReactNode; count?: number }
 interface Group { title: string; items: Item[] }
 
+/** Logged nights in the last week that the worker has not rated yet. */
+function unratedShifts(db: DB, me: Employee) {
+  const since = new Date(); since.setDate(since.getDate() - 7);
+  const from = since.toISOString().slice(0, 10);
+  return db.logs.filter((l) => l.employeeId === me.id && l.date >= from && !(db.shiftRatings ?? []).some((r) => r.targetId === l.targetId && r.date === l.date)).length;
+}
+
 export function navFor(db: DB, me: Employee): Group[] {
   const p = currentPeriod(db);
-  const groups: Group[] = [{ title: '', items: [{ to: '/', label: 'Dashboard', icon: <Gauge size={17} /> }] }];
+  const dash: Item = { to: '/', label: 'Dashboard', icon: <Gauge size={17} /> };
   const reports = directReports(db, me);
+  const groups: Group[] = [];
   if (me.role !== 'office_head') {
+    // My IPCR now sits at the top of the screen (header), beside My profile and Sign out.
     const counted = countedTargets(db, me.id, p.id).length > 0;
-    groups.push({ title: 'My work', items: [
-      ...(counted ? [{ to: '/log', label: 'Log output', icon: <PenLine size={17} /> }] : []),
-      ...(counted ? [{ to: '/my/output', label: 'My output', icon: <ClipboardList size={17} /> }] : []),
-      { to: '/my/targets', label: 'My targets', icon: <TargetIcon size={17} />, count: db.targets.filter((t) => t.employeeId === me.id && t.periodId === p.id && !t.confirmedAt && (!t.to || t.to >= p.start)).length || undefined },
-      { to: '/my/ipcr', label: 'My IPCR', icon: <FileText size={17} /> },
-    ] });
+    const myTargets: Item = { to: '/my/targets', label: 'My targets', icon: <TargetIcon size={17} />, count: db.targets.filter((t) => t.employeeId === me.id && t.periodId === p.id && !t.confirmedAt && (!t.to || t.to >= p.start)).length || undefined };
+    const log: Item[] = counted ? [{ to: '/log', label: 'Log output', icon: <PenLine size={17} /> }] : [];
+    const out: Item[] = counted ? [{ to: '/my/output', label: 'My output', icon: <ClipboardList size={17} /> }] : [];
+    const rate: Item[] = counted ? [{ to: '/self-rate', label: 'Self rate', icon: <Star size={17} />, count: unratedShifts(db, me) || undefined }] : [];
+    if (me.role === 'employee') {
+      // the order the office asked for: My targets, Log output, Dashboard (middle), My output, Self rate
+      groups.push({ title: 'My work', items: [myTargets, ...log, dash, ...out, ...rate] });
+    } else {
+      groups.push({ title: '', items: [dash] });
+      groups.push({ title: 'My work', items: [myTargets, ...log, ...out, ...rate] });
+    }
+  } else {
+    groups.push({ title: '', items: [dash] });
   }
   // Serial Position Effect: the office head's most frequent task (Approvals) opens the menu and the
   // end-of-period output (Summary of ratings) closes it; the middle holds what is used less often.
@@ -74,21 +90,24 @@ export function navFor(db: DB, me: Employee): Group[] {
 export function tabsFor(db: DB, me: Employee): Item[] {
   const all = navFor(db, me).flatMap((g) => g.items);
   const pick = (to: string, label: string, icon: ReactNode) => { const it = all.find((x) => x.to === to); return it ? [{ ...it, label, icon }] : []; };
-  const home = pick('/', 'Home', <Home size={22} />);
+  const home = pick('/', 'Dashboard', <Home size={22} />);
   let tabs: Item[];
   if (me.role === 'employee') {
+    // same order as the menu, with the Dashboard in the middle
     tabs = [
-      ...pick('/log', 'Log output', <PenLine size={22} />), ...pick('/my/output', 'My output', <ClipboardList size={22} />),
-      ...pick('/my/targets', 'My targets', <TargetIcon size={22} />), ...pick('/my/ipcr', 'My IPCR', <FileText size={22} />),
+      ...pick('/my/targets', 'My targets', <TargetIcon size={22} />), ...pick('/log', 'Log output', <PenLine size={22} />), ...home,
+      ...pick('/my/output', 'My output', <ClipboardList size={22} />), ...pick('/self-rate', 'Self rate', <Star size={22} />),
     ];
-    if (tabs.length < 4) tabs = [...home, ...tabs]; // office staff without nightly output
   } else if (me.role === 'office_head') {
     tabs = [...home, ...pick('/approvals', 'Approvals', <FileCheck2 size={22} />), ...pick('/opcr', 'OPCR', <Building2 size={22} />), ...pick('/reports', 'Summary', <BarChart3 size={22} />)];
   } else if (me.role === 'admin') {
-    tabs = [...home, ...pick('/admin/employees', 'Employees', <Users size={22} />), ...pick('/admin/accounts', 'Accounts', <ShieldCheck size={22} />), ...pick('/my/ipcr', 'My IPCR', <FileText size={22} />)];
+    tabs = [...home, ...pick('/admin/employees', 'Employees', <Users size={22} />), ...pick('/admin/accounts', 'Accounts', <ShieldCheck size={22} />)];
   } else {
-    tabs = [...home, ...pick('/team/output', 'Confirm', <CheckSquare size={22} />), ...pick('/team/reviews', 'Reviews', <ClipboardCheck size={22} />), ...pick('/my/ipcr', 'My IPCR', <FileText size={22} />)];
+    tabs = [...home, ...pick('/team/output', 'Confirm', <CheckSquare size={22} />), ...pick('/team/reviews', 'Reviews', <ClipboardCheck size={22} />)];
   }
+  // anything else in the menu goes behind a More tab (phones have no side menu)
+  const rest = all.filter((x) => !tabs.some((t) => t.to === x.to));
+  if (rest.length) tabs = [...tabs.slice(0, 4), { to: '#more', label: 'More', icon: <MoreHorizontal size={22} /> }];
   return tabs.slice(0, 5);
 }
 
@@ -164,19 +183,34 @@ export function Layout() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[70] focus:rounded focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
       {/* desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 bg-brand-900 lg:block" style={{ backgroundImage: 'radial-gradient(120% 50% at 0% 0%, rgba(242,200,50,.09), transparent 60%)' }}>{sidebar}</aside>
-      {/* mobile drawer */}
+      {/* phones: no side menu. "More" opens this sheet with the pages that are not in the bottom bar. */}
       {open && (
-        <div className="fixed inset-0 z-40 lg:hidden">
+        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="More pages">
           <div className="absolute inset-0 animate-fade-in bg-ink/50" onClick={() => setOpen(false)} />
-          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] animate-drawer-in bg-brand-900 shadow-pop">
-            <button onClick={() => setOpen(false)} aria-label="Close menu" className="absolute right-2 top-4 z-10 rounded-md p-1.5 text-white/80 hover:bg-white/10"><X size={20} /></button>
-            {sidebar}
-          </aside>
+          <div className="absolute inset-x-0 bottom-0 max-h-[80vh] animate-sheet-in overflow-y-auto rounded-t-lg bg-white pb-[env(safe-area-inset-bottom)] shadow-pop">
+            <div className="flex items-center justify-between border-b border-line px-4 py-3">
+              <span className="text-[16px] font-semibold">More</span>
+              <button onClick={() => setOpen(false)} aria-label="Close" className="rounded-md p-1.5 text-ink-soft hover:bg-canvas"><X size={20} /></button>
+            </div>
+            {nav.map((g, gi) => {
+              const items = g.items.filter((it) => !tabs.some((t) => t.to === it.to));
+              return items.length ? (
+                <div key={gi} className="px-2 py-2">
+                  {g.title && <div className="px-2 pb-1 text-[13px] font-semibold uppercase tracking-[0.1em] text-ink-mute">{g.title}</div>}
+                  {items.map((it) => (
+                    <NavLink key={it.to} to={it.to} className={({ isActive }) => cx('flex h-12 items-center gap-3 rounded-md px-3 text-[15px]', isActive ? 'bg-brand-50 font-semibold text-brand-800' : 'text-ink hover:bg-canvas')}>
+                      <span className="text-brand-700">{it.icon}</span><span className="flex-1">{it.label}</span>
+                      {it.count != null && <span className="min-w-[20px] rounded-full bg-gold-400 px-1.5 text-center font-mono text-[13px] font-semibold leading-[20px] text-brand-900">{it.count}</span>}
+                    </NavLink>
+                  ))}
+                </div>
+              ) : null;
+            })}
+          </div>
         </div>
       )}
       <div className="lg:pl-64">
         <header className={cx('sticky top-0 z-20 flex h-16 items-center gap-3 border-b bg-white/95 px-3 transition-shadow duration-200 sm:px-6', scrolled ? 'border-line shadow-card' : 'border-transparent')}>
-          <button onClick={() => setOpen(true)} aria-label="Open menu" className="rounded-md p-2 text-ink-soft hover:bg-canvas lg:hidden"><Menu size={20} /></button>
           <div className="lg:hidden"><Logo size={28} onDark={false} subtitle="NCDA" /></div>
           <div className="hidden min-w-0 flex-1 items-center gap-3 sm:flex">
             <span className="inline-flex min-w-0 items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-[14px] shadow-sm">
@@ -191,6 +225,11 @@ export function Layout() {
             <span className="hidden text-[14px] text-ink-mute xl:inline">{today}</span>
           </div>
           <div className="flex-1 sm:hidden" />
+          {me.role !== 'office_head' && (
+            <NavLink to="/my/ipcr" className={({ isActive }) => cx('flex h-10 items-center gap-1.5 rounded-full border px-3 text-[14px] font-medium transition-colors', isActive ? 'border-brand-700 bg-brand-700 text-white' : 'border-line bg-white text-brand-800 hover:bg-brand-50')}>
+              <FileText size={17} aria-hidden /> My IPCR
+            </NavLink>
+          )}
           <div ref={menuRef} className="relative">
             <button onClick={() => setMenu((m) => !m)} aria-haspopup="menu" aria-expanded={menu} className="flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors hover:bg-canvas">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-700 text-[14px] font-semibold text-white ring-2 ring-gold-400/70">{initials(me.name)}</span>
@@ -203,6 +242,7 @@ export function Layout() {
             {menu && (
               <div role="menu" className="absolute right-0 mt-2 w-64 origin-top-right animate-scale-in overflow-hidden rounded-md border border-line bg-white py-1 shadow-lift">
                 <div className="border-b border-line px-3.5 py-2.5 text-[14px] leading-relaxed text-ink-soft"><span className="font-medium text-ink">{me.position}</span><br />{sectionName(db, me.sectionId)}</div>
+                {me.role !== 'office_head' && <button role="menuitem" onClick={() => go('/my/ipcr')} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm transition-colors hover:bg-canvas"><FileText size={15} /> My IPCR</button>}
                 <button role="menuitem" onClick={() => go('/profile')} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm transition-colors hover:bg-canvas"><User size={15} /> My profile</button>
                 {me.role === 'admin' && <button role="menuitem" onClick={() => go('/admin/periods')} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm transition-colors hover:bg-canvas"><Settings2 size={15} /> Rating rules</button>}
                 <button role="menuitem" onClick={() => signOut()} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm text-bad-700 transition-colors hover:bg-bad-50"><LogOut size={15} /> Sign out</button>
@@ -220,21 +260,25 @@ export function Layout() {
       {tabs.length > 0 && (
         <nav aria-label="Main tasks" className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white/95 backdrop-blur lg:hidden" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
           <ul className="mx-auto grid max-w-lg" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
-            {tabs.map((t) => (
-              <li key={t.to}>
-                <NavLink to={t.to} end={t.to === '/'} className="group flex flex-col items-center gap-1 px-1 pb-2 pt-2.5">
-                  {({ isActive }) => (
-                    <>
-                      <span className={cx('relative flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-150', isActive ? 'bg-brand-100 text-brand-800' : 'text-ink-soft group-active:bg-canvas')}>
-                        {t.icon}
-                        {t.count != null && <span aria-hidden className="absolute -right-0.5 -top-1 min-w-[18px] rounded-full bg-gold-400 px-1 text-center font-mono text-[12px] font-semibold leading-[18px] text-brand-900">{t.count}</span>}
-                      </span>
-                      <span className={cx('max-w-full truncate text-[13px] leading-tight', isActive ? 'font-semibold text-ink' : 'text-ink-soft')}>{t.label}{t.count != null && <span className="sr-only">{`, ${t.count} waiting`}</span>}</span>
-                    </>
-                  )}
-                </NavLink>
-              </li>
-            ))}
+            {tabs.map((t) => {
+              const inner = (isActive: boolean) => (
+                <>
+                  <span className={cx('relative flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-150', isActive ? 'bg-brand-100 text-brand-800' : 'text-ink-soft group-active:bg-canvas')}>
+                    {t.icon}
+                    {t.count != null && <span aria-hidden className="absolute -right-0.5 -top-1 min-w-[18px] rounded-full bg-gold-400 px-1 text-center font-mono text-[12px] font-semibold leading-[18px] text-brand-900">{t.count}</span>}
+                  </span>
+                  <span className={cx('max-w-full truncate text-[13px] leading-tight', isActive ? 'font-semibold text-ink' : 'text-ink-soft')}>{t.label}{t.count != null && <span className="sr-only">{`, ${t.count} waiting`}</span>}</span>
+                </>
+              );
+              const cls = 'group flex w-full flex-col items-center gap-1 px-0.5 pb-2 pt-2.5';
+              return (
+                <li key={t.to}>
+                  {t.to === '#more'
+                    ? <button type="button" className={cls} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>{inner(open)}</button>
+                    : <NavLink to={t.to} end={t.to === '/'} className={cls}>{({ isActive }) => inner(isActive)}</NavLink>}
+                </li>
+              );
+            })}
           </ul>
         </nav>
       )}

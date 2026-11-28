@@ -9,6 +9,7 @@ import type { Employee, DB } from './lib/types';
 import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
 import { LogOutput, MyOutput } from './pages/MyOutput';
+import { SelfRate } from './pages/SelfRate';
 import { MyTargets } from './pages/MyTargets';
 import { MyIpcr } from './pages/MyIpcr';
 import { IpcrView } from './pages/IpcrView';
@@ -44,6 +45,7 @@ export function App() {
             <Route path="profile" element={<Profile />} />
             <Route path="log" element={<Guard rule={notHead}><LogOutput /></Guard>} />
             <Route path="my/output" element={<Guard rule={notHead}><MyOutput /></Guard>} />
+            <Route path="self-rate" element={<Guard rule={notHead}><SelfRate /></Guard>} />
             <Route path="my/targets" element={<Guard rule={notHead}><MyTargets /></Guard>} />
             <Route path="my/ipcr" element={<Guard rule={notHead}><MyIpcr /></Guard>} />
             <Route path="ipcr/:id" element={<IpcrView />} />

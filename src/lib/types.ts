@@ -172,6 +172,16 @@ export interface Settings {
   hrmoDeadlineDays: number;
 }
 
+/** The worker's own 1-5 rating of one shift, given at the end of the shift (Quality, Efficiency, Timeliness). */
+export interface ShiftRating {
+  id: string;
+  employeeId: string;
+  targetId: string;
+  date: string; // the night of the shift
+  rating: QET;
+  at: string;
+}
+
 export interface DB {
   version: number;
   sections: Section[];
@@ -182,6 +192,7 @@ export interface DB {
   programs: OpcrProgram[];
   targets: Target[];
   logs: OutputLog[];
+  shiftRatings: ShiftRating[];
   ipcrs: Ipcr[];
   audit: AuditEntry[];
   settings: Settings;

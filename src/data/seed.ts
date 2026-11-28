@@ -5,10 +5,10 @@
 // OPCR weights 50/30/20; the office head's example (1,000 hogs = Satisfactory, 1,200 = Very Satisfactory).
 import type {
   Account, AuditEntry, DB, Descriptors, Dim, Employee, Ipcr, IpcrLine, OpcrProgram, OutputLog,
-  Period, PitStop, QET, Score, Section, Target,
+  Period, PitStop, QET, Score, Section, ShiftRating, Target,
 } from '../lib/types';
 
-export const DB_VERSION = 7;
+export const DB_VERSION = 8;
 
 // deterministic PRNG so every fresh start looks the same
 let seed = 20261105;
@@ -176,6 +176,23 @@ for (const t of targets.filter((x) => x.periodId === cur.id && x.unit && x.quant
   }
 }
 
+// ---- end-of-shift self-ratings (last 3 weeks). A fixed hash, not rnd(), so the rest of the sample data stays the same.
+const shiftRatings: ShiftRating[] = [];
+{
+  const h = (n: number) => ((n * 9301 + 49297) % 233280) / 233280;
+  logs.forEach((l, i) => {
+    const age = (new Date(TODAY).getTime() - new Date(l.date).getTime()) / 864e5;
+    if (age > 21 || h(i) < 0.15) return;
+    const t = targets.find((x) => x.id === l.targetId)!;
+    const perDay = (t.quantity! / 184) * (profile.get(l.employeeId) ?? 1);
+    const r = l.quantity / Math.max(1, perDay);
+    const e = (r > 1.15 ? 5 : r > 0.95 ? 4 : r > 0.75 ? 3 : 2) as Score;
+    const q = (h(i + 7) < 0.7 ? 4 : h(i + 7) < 0.9 ? 3 : 5) as Score;
+    const tm = (l.delayNote ? 3 : h(i + 13) < 0.75 ? 4 : 3) as Score;
+    shiftRatings.push({ id: `SR${i + 1}`, employeeId: l.employeeId, targetId: l.targetId, date: l.date, rating: { q, e, t: tm }, at: l.createdAt });
+  });
+}
+
 const workerA = employees.filter((e) => e.supervisorId === leaderA && e.pitStopId);
 
 // ---- IPCRs -------------------------------------------------------------------------
@@ -261,7 +278,7 @@ const audit: AuditEntry[] = [
 
 export function buildSeed(): DB {
   return {
-    version: DB_VERSION, sections, pitStops, employees, accounts, periods, programs, targets, logs, ipcrs, audit,
+    version: DB_VERSION, sections, pitStops, employees, accounts, periods, programs, targets, logs, shiftRatings, ipcrs, audit,
     settings: {
       currentPeriodId: 'S2-2026',
       // Lowest average for each rating, as given by the office head (25 Nov 2026). How an average

@@ -7,16 +7,19 @@ import { editOwnLog, logOutput } from '../services/api';
 import type { DB, OutputLog, Target } from '../lib/types';
 import { localDate, countedTargets, currentPeriod, fmtDate, nameOf, stopName, targetsOf, today, totalOutput } from '../lib/selectors';
 import { periodProgress, quantityLevel } from '../lib/rating';
-import { cx, useMounted, Button, DataTable, Dialog, EmptyState, Field, FilterBar, Input, LogBadge, Notice, PageHeader, Panel, Select, Textarea, useAction, type Column } from '../components/ui';
+import { cx, useMounted, Button, DataTable, Dialog, EmptyState, Field, Input, LogBadge, Notice, PageHeader, Panel, Select, Textarea, useAction, type Column } from '../components/ui';
 
 /** Slaughter runs overnight (about 10 PM to 6 AM), so before noon the default date is the night that started yesterday. */
-const defaultShiftDate = () => {
+export const defaultShiftDate = () => {
   const d = new Date();
   if (d.getHours() < 12) d.setDate(d.getDate() - 1);
   return localDate(d);
 };
 
-/** Output so far against the period target, with the level it would reach at the current pace (FR 4.3). */
+/**
+ * Output so far against the period target (FR 4.3), written for people who do not read charts:
+ * one big number, one plain bar, one sentence that says how it is going and what to aim for each night.
+ */
 export function TargetProgress({ db, t, compact }: { db: DB; t: Target; compact?: boolean }) {
   const p = db.periods.find((x) => x.id === t.periodId)!;
   const total = totalOutput(db, t);
@@ -26,29 +29,27 @@ export function TargetProgress({ db, t, compact }: { db: DB; t: Target; compact?
   const projected = prog.share > 0 ? Math.round(total / prog.share) : 0;
   const lvl = quantityLevel(projected, t);
   const band = db.settings.bands.find((b) => b.score === lvl);
-  const pct = Math.min(100, (total / (t.quantityLevels?.[0] ?? t.quantity ?? 1)) * 100);
+  const goal = t.quantity ?? 0;
+  const pct = Math.min(100, (total / (goal || 1)) * 100);
+  const remaining = Math.max(0, goal - total);
+  const nightsLeft = Math.max(0, prog.total - prog.done);
+  const perNight = nightsLeft ? Math.ceil(remaining / nightsLeft) : remaining;
+  const good = !!band && band.score >= 3;
   const mounted = useMounted();
-  const marks = t.quantityLevels ? t.quantityLevels.map((q, i) => ({ q, s: 5 - i, left: (q / t.quantityLevels![0]) * 100 })) : [];
   return (
     <div>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <div><span className="num text-[22px] text-ink">{total.toLocaleString()}</span> <span className="text-sm text-ink-soft">{t.unit} recorded</span></div>
-        <div className="text-[14px] text-ink-soft">Target for Satisfactory: <span className="num text-ink">{t.quantity?.toLocaleString()}</span></div>
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+        <div><span className="num text-[28px] font-semibold leading-none text-ink">{total.toLocaleString()}</span> <span className="text-sm text-ink-soft">{t.unit} so far</span></div>
+        <div className="text-[14px] text-ink-soft">Goal: <span className="num font-semibold text-ink">{goal.toLocaleString()}</span> by {fmtDate(end)}</div>
       </div>
-      <div className="relative mt-3 h-2.5 overflow-visible rounded-sm bg-canvas" role="img" aria-label={`${total} of ${t.quantity} ${t.unit}`}>
-        <div className="h-full rounded-sm bg-gradient-to-r from-brand-700 to-brand-600 transition-[width] duration-700 ease-out" style={{ width: `${mounted ? pct : 0}%` }} />
-        {marks.map((m) => <div key={m.s} className="absolute -top-1 h-[18px] w-px bg-ink-mute" style={{ left: `${m.left}%` }} />)}
+      <div className="mt-3 h-3 overflow-hidden rounded-full bg-canvas" role="img" aria-label={`${total} of ${goal} ${t.unit}`}>
+        <div className="h-full rounded-full bg-brand-700 transition-[width] duration-700 ease-out" style={{ width: `${mounted ? pct : 0}%` }} />
       </div>
-      {!compact && (
-        <div className="relative mt-1 h-4 text-[14px] text-ink-mute">
-          {marks.map((m) => <span key={m.s} className="num absolute -translate-x-1/2" style={{ left: `${Math.min(m.left, 96)}%` }}>{m.s}</span>)}
-        </div>
-      )}
-      <dl className={`mt-2 grid gap-x-6 gap-y-1 text-[14px] ${compact ? 'grid-cols-1' : 'sm:grid-cols-3'}`}>
-        <div><dt className="inline text-ink-mute">Confirmed by line leader: </dt><dd className="num inline">{confirmed.toLocaleString()}</dd></div>
-        <div><dt className="inline text-ink-mute">Days elapsed: </dt><dd className="num inline">{prog.done} of {prog.total}</dd></div>
-        <div>{band ? <><dt className="inline">On pace for </dt><dd className="inline"><b>{band.label}</b> <span className="text-ink-mute">(about <span className="num">{projected.toLocaleString()}</span> by {fmtDate(end)})</span></dd></> : <><dt className="inline text-ink-mute">By {fmtDate(end)} at this pace: </dt><dd className="num inline">{projected.toLocaleString()}</dd></>}</div>
-      </dl>
+      <div className={cx('mt-3 flex items-start gap-2 rounded-md px-3 py-2 text-[14px] text-ink', good ? 'bg-ok-50' : 'bg-warn-50')}>
+        {good ? <CheckCircle2 size={18} aria-hidden className="mt-0.5 shrink-0 text-ok-600" /> : <Clock size={18} aria-hidden className="mt-0.5 shrink-0 text-warn-600" />}
+        <p>{band && <b>On pace for {band.label}. </b>}{remaining > 0 ? <>Aim for about <b className="num">{perNight}</b> {t.unit} a night to reach the goal.</> : <b>Goal reached. Well done!</b>}</p>
+      </div>
+      {!compact && <p className="mt-2 text-[14px] text-ink-mute">Confirmed by your line leader: <span className="num">{confirmed.toLocaleString()}</span> · Day <span className="num">{prog.done}</span> of <span className="num">{prog.total}</span></p>}
     </div>
   );
 }
@@ -75,6 +76,7 @@ export function LogOutput() {
   const [hasDelay, setHasDelay] = useState(false);
   const [delay, setDelay] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [justLogged, setJustLogged] = useState<string | null>(null); // night just saved, offered for the shift self-rating
   const existing = logFor(date);
   const locked = !!existing && existing.status !== 'Logged';
   useEffect(() => {
@@ -98,6 +100,7 @@ export function LogOutput() {
       return;
     }
     if (run(() => logOutput({ targetId, date, quantity: n, delayNote: hasDelay ? delay : '' }), `Logged ${n} ${t?.unit} for ${fmtDate(date)}. Your line leader will confirm it.`)) {
+      if (!(db.shiftRatings ?? []).some((r) => r.targetId === targetId && r.date === date)) setJustLogged(date);
       const next = [...nights].reverse().find((d) => d !== date && !logFor(d));
       if (next) setDate(next); else { setQty(''); setDelay(''); setHasDelay(false); }
     }
@@ -121,6 +124,11 @@ export function LogOutput() {
         <form onSubmit={submit} className="rounded-md border border-line bg-white shadow-card" noValidate>
           <div className="flex flex-col gap-4 p-4">
             {error && <Notice tone="bad">{error}</Notice>}
+            {justLogged && (
+              <Notice tone="ok" title="Output saved">Last step: rate your shift of {fmtDate(justLogged)}. It takes less than a minute.
+                <Link to={`/self-rate?date=${justLogged}`} className="mt-2 block"><Button kind="primary" className="w-full sm:w-auto">Rate my shift</Button></Link>
+              </Notice>
+            )}
             {targets.length > 1 ? (
               <Field label="Output" htmlFor="t"><Select id="t" value={targetId} onChange={(e) => setTargetId(e.target.value)}>{targets.map((x) => <option key={x.id} value={x.id}>{x.output}</option>)}</Select></Field>
             ) : (
@@ -195,32 +203,35 @@ export function MyOutput() {
   const run = useAction();
   const p = currentPeriod(db);
   const mine = targetsOf(db, me.id, p.id).filter((t) => t.unit);
-  const [status, setStatus] = useState<'all' | OutputLog['status']>('all');
-  const [month, setMonth] = useState('all');
+  // three plain choices instead of status and month drop-downs
+  const [view, setView] = useState<'recent' | 'waiting' | 'all'>('recent');
   const [edit, setEdit] = useState<OutputLog | null>(null);
   const [eq, setEq] = useState(''); const [ed, setEd] = useState('');
-  const rows = useMemo(() => db.logs.filter((l) => l.employeeId === me.id && (status === 'all' || l.status === status) && (month === 'all' || l.date.startsWith(month))), [db, me.id, status, month]);
-  const months = Array.from(new Set(db.logs.filter((l) => l.employeeId === me.id).map((l) => l.date.slice(0, 7)))).sort().reverse();
+  const two = new Date(); two.setDate(two.getDate() - 14); const since = localDate(two);
+  const mineLogs = db.logs.filter((l) => l.employeeId === me.id);
+  const waiting = mineLogs.filter((l) => l.status === 'Logged').length;
+  const rows = useMemo(() => mineLogs.filter((l) => view === 'all' || (view === 'waiting' ? l.status === 'Logged' : l.date >= since)), [db, me.id, view]);
+  const rated = (l: OutputLog) => (db.shiftRatings ?? []).find((r) => r.targetId === l.targetId && r.date === l.date);
   const cols: Column<OutputLog>[] = [
-    { key: 'date', header: 'Night of', cell: (l) => fmtDate(l.date), sort: (l) => l.date },
-    { key: 'qty', header: 'Quantity', cell: (l) => <span className="num">{l.quantity}{l.originalQuantity != null && <span className="ml-1.5 text-ink-mute line-through">{l.originalQuantity}</span>}</span>, sort: (l) => l.quantity, className: 'text-right' },
+    { key: 'date', header: 'Night', cell: (l) => <span className="block"><span className="block font-medium">{fmtDate(l.date)}</span>{(l.correctionReason || l.delayNote) && <span className="block text-[14px] text-ink-soft">{l.correctionReason ? `Corrected: ${l.correctionReason}` : `Delay: ${l.delayNote}`}</span>}</span>, sort: (l) => l.date },
+    { key: 'qty', header: 'Heads', cell: (l) => <span className="num">{l.quantity}{l.originalQuantity != null && <span className="ml-1.5 text-ink-mute line-through">{l.originalQuantity}</span>}</span>, sort: (l) => l.quantity, className: 'text-right' },
     { key: 'status', header: 'Status', cell: (l) => <LogBadge status={l.status} />, sort: (l) => l.status },
-    { key: 'by', header: 'Confirmed by', cell: (l) => (l.confirmedBy ? nameOf(db, l.confirmedBy) : '—'), hideOnMobile: true },
-    { key: 'note', header: 'Note', cell: (l) => <span className="text-[14px] text-ink-soft">{l.correctionReason ? `Corrected: ${l.correctionReason}` : l.delayNote ? `Delay: ${l.delayNote}` : '—'}</span> },
+    { key: 'rate', header: 'Self-rating', cell: (l) => rated(l) ? <span className="inline-flex items-center gap-1 text-[14px] text-ok-700"><CheckCircle2 size={15} aria-hidden /> Rated</span> : <Link to={`/self-rate?date=${l.date}`} className="text-[14px] font-medium text-brand-700 underline">Rate this shift</Link> },
     { key: 'act', header: <span className="sr-only">Actions</span>, cell: (l) => l.status === 'Logged' ? <Button size="sm" kind="ghost" icon={<Pencil size={14} />} onClick={(e) => { e.stopPropagation(); setEdit(l); setEq(String(l.quantity)); setEd(l.delayNote ?? ''); }}>Edit</Button> : null, className: 'text-right' },
   ];
   return (
     <>
-      <PageHeader title="My output" description="Every entry you logged this period. Entries can be edited until your line leader confirms them." crumbs={[{ label: 'My work' }, { label: 'My output' }]} actions={<Link to="/log"><Button kind="primary">Log output</Button></Link>} />
+      <PageHeader title="My output" description="How your nightly output is adding up. You can edit a night until your line leader confirms it." crumbs={[{ label: 'My work' }, { label: 'My output' }]} actions={<Link to="/log"><Button kind="primary">Log output</Button></Link>} />
       <div className="flex flex-col gap-5">
-        {mine.map((t) => <Panel key={t.id} title={<>{t.output} <span className="font-normal text-ink-mute">· {fmtDate(t.from)} to {fmtDate(t.to ?? p.end)}</span></>}><TargetProgress db={db} t={t} /></Panel>)}
-        <Panel pad={false}>
-          <FilterBar>
-            <Select aria-label="Status" className="sm:w-56" value={status} onChange={(e) => setStatus(e.target.value as typeof status)}><option value="all">All statuses</option><option value="Logged">Awaiting confirmation</option><option value="Confirmed">Confirmed</option><option value="Corrected">Corrected</option></Select>
-            <Select aria-label="Month" className="sm:w-48" value={month} onChange={(e) => setMonth(e.target.value)}><option value="all">All months</option>{months.map((m) => <option key={m} value={m}>{new Date(m + '-01T00:00:00').toLocaleDateString('en-PH', { month: 'long', year: 'numeric' })}</option>)}</Select>
-            <span className="text-[14px] text-ink-mute sm:ml-auto">{rows.length} entries · <span className="num">{rows.reduce((s, l) => s + l.quantity, 0).toLocaleString()}</span> total</span>
-          </FilterBar>
-          <DataTable rows={rows} columns={cols} rowKey={(l) => l.id} initialSort={{ key: 'date', dir: 'desc' }} mobileTitle={(l) => fmtDate(l.date)} empty={<EmptyState title="No entries match the filters" />} />
+        {mine.map((t) => <Panel key={t.id} title={t.output}><TargetProgress db={db} t={t} /></Panel>)}
+        <Panel title="Your nights" pad={false}>
+          <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3" role="group" aria-label="Show">
+            {([['recent', 'Last 2 weeks'], ['waiting', `Waiting for confirmation (${waiting})`], ['all', 'All nights']] as const).map(([k, label]) => (
+              <button key={k} type="button" aria-pressed={view === k} onClick={() => setView(k)} className={cx('rounded-full border px-3 py-1.5 text-[14px] transition-colors', view === k ? 'border-brand-700 bg-brand-700 text-white' : 'border-line bg-white text-ink hover:bg-brand-50')}>{label}</button>
+            ))}
+            <span className="text-[14px] text-ink-mute sm:ml-auto">{rows.length} nights · <span className="num">{rows.reduce((s, l) => s + l.quantity, 0).toLocaleString()}</span> heads</span>
+          </div>
+          <DataTable rows={rows} columns={cols} rowKey={(l) => l.id} initialSort={{ key: 'date', dir: 'desc' }} mobileTitle={(l) => fmtDate(l.date)} empty={<EmptyState title="Nothing to show here" />} />
         </Panel>
       </div>
       <Dialog open={!!edit} onClose={() => setEdit(null)} title={`Edit entry for ${fmtDate(edit?.date)}`} footer={<><Button onClick={() => setEdit(null)}>Cancel</Button><Button kind="primary" onClick={() => edit && run(() => editOwnLog(edit.id, Number(eq), ed), 'Entry updated.') && setEdit(null)}>Save</Button></>}>

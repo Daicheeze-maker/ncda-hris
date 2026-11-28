@@ -63,6 +63,21 @@ export function editOwnLog(id: string, quantity: number, delayNote: string) {
   });
 }
 
+/** The worker's end-of-shift self-rating (Quality, Efficiency, Timeliness, 1 to 5) for a night they logged. */
+export function rateShift(targetId: string, date: string, rating: QET) {
+  commit((db) => {
+    const me = actor(db);
+    const t = db.targets.find((x) => x.id === targetId);
+    if (!t || t.employeeId !== me.id) deny();
+    if (!db.logs.some((l) => l.targetId === targetId && l.date === date)) deny('Log the output for this night first, then rate the shift.');
+    if ((['q', 'e', 't'] as Dim[]).some((d) => !rating[d])) deny('Choose an answer for Quality, Efficiency and Timeliness.');
+    if (!db.shiftRatings) db.shiftRatings = [];
+    const old = db.shiftRatings.find((r) => r.targetId === targetId && r.date === date);
+    if (old) { old.rating = { ...rating }; old.at = now(); }
+    else db.shiftRatings.push({ id: `SR${Date.now()}`, employeeId: me.id, targetId, date, rating: { ...rating }, at: now() });
+  });
+}
+
 export function confirmLogs(ids: string[]) {
   commit((db) => {
     const me = actor(db);

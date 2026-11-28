@@ -6,7 +6,7 @@ import { useMe } from '../lib/session';
 import { saveSelfRating } from '../services/api';
 import type { Dim, QET, Score } from '../lib/types';
 import { DIM_LABEL } from '../lib/types';
-import { currentPeriod, fmtDate, ipcrOf, nameOf, ratingOf, totalOutput } from '../lib/selectors';
+import { currentPeriod, fmtDate, ipcrOf, nameOf, ratingOf, shiftAverages, totalOutput } from '../lib/selectors';
 import type { Ipcr } from '../lib/types';
 import { fmt, lineAverage, quantityLevel } from '../lib/rating';
 import { Button, ConfirmDialog, DataTable, EmptyState, Field, IpcrBadge, Notice, PageHeader, Panel, RatingBadge, ScoreChoices, Textarea, useAction } from '../components/ui';
@@ -25,9 +25,23 @@ export function MyIpcr() {
   const [draft, setDraft] = useState<Record<string, { actual: string; self: QET }>>({});
   const [remarks, setRemarks] = useState('');
   const [ask, setAsk] = useState(false);
+  const [prefilled, setPrefilled] = useState<Record<string, { n: number; avg: Partial<Record<Dim, number>> }>>({});
   useEffect(() => {
     if (!ipcr) return;
-    setDraft(Object.fromEntries(ipcr.lines.map((l) => [l.targetId, { actual: l.actual, self: { ...l.self } }])));
+    // Reuse the end-of-shift ratings: an empty self-rating starts from their rounded average.
+    const filled: Record<string, { n: number; avg: Partial<Record<Dim, number>> }> = {};
+    setDraft(Object.fromEntries(ipcr.lines.map((l) => {
+      const self = { ...l.self };
+      const t = db.targets.find((x) => x.id === l.targetId);
+      if (t && (ipcr.status === 'Draft' || ipcr.status === 'Returned') && t.dims.some((d) => !self[d])) {
+        const sa = shiftAverages(db, l.targetId);
+        let any = false;
+        if (sa.n) t.dims.forEach((d) => { if (!self[d] && sa.avg[d]) { self[d] = Math.min(5, Math.max(1, Math.round(sa.avg[d]!))) as Score; any = true; } });
+        if (any) filled[l.targetId] = sa;
+      }
+      return [l.targetId, { actual: l.actual, self }];
+    })));
+    setPrefilled(filled);
     setRemarks(ipcr.employeeRemarks ?? '');
   }, [ipcr?.id, ipcr?.status]);
   const history = useMemo(() => db.ipcrs.filter((i) => i.employeeId === me.id && i.periodId !== p.id), [db, me.id, p.id]);
@@ -85,7 +99,12 @@ export function MyIpcr() {
                     </Field>
                   </div>
                   <h2 className="mt-5 text-[16px] font-semibold text-ink">Step 2 · Rate yourself</h2>
-                  {lvl && t.dims.includes('e') && <p className="text-[14px] text-ink-soft">Tip: your logged output matches <b>Efficiency {lvl}</b>.</p>}
+                  {prefilled[t.id] && (
+                    <p className="mt-1 rounded-md bg-gold-100 px-3 py-2 text-[14px] text-ink">
+                      Empty answers were filled in from your <b>{prefilled[t.id].n} end-of-shift ratings</b> (average {t.dims.map((k) => `${DIM_LABEL[k]} ${prefilled[t.id].avg[k]?.toFixed(1) ?? '—'}`).join(', ')}). Change any answer that does not fit.
+                    </p>
+                  )}
+                  {lvl && t.dims.includes('e') && <p className="mt-1 text-[14px] text-ink-soft">Tip: your logged output matches <b>Efficiency {lvl}</b>.</p>}
                   <div className="mt-3 grid grid-cols-1 gap-5 lg:grid-cols-3">
                     {t.dims.map((k: Dim) => (
                       <ScoreChoices key={k} label={DIM_LABEL[k]} hint={DIM_HINT[k]} value={d.self[k]} descriptors={t.descriptors[k]} levels={levels}
