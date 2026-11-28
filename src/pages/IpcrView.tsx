@@ -6,7 +6,7 @@ import { useMe } from '../lib/session';
 import { canSeeRatingsOf, decideIpcr, isRaterOf, reviewIpcr } from '../services/api';
 import type { Dim, QET, Score } from '../lib/types';
 import { DIM_LABEL } from '../lib/types';
-import { empById, logsOf, ratingOf } from '../lib/selectors';
+import { empById, logsOf, ratingOf, teamShiftRating } from '../lib/selectors';
 import { differs, fmt, lineAverage, quantityLevel } from '../lib/rating';
 import { Badge, Button, ConfirmDialog, Dialog, Field, Notice, PageHeader, Panel, RatingBadge, ScoreInput, Textarea, useAction } from '../components/ui';
 import { IpcrHeader, IpcrHistory, IpcrLines, IpcrSteps, QetCell, RemarksBlock, Rubric, TargetSummary } from '../components/IpcrParts';
@@ -86,6 +86,14 @@ export function IpcrView() {
         {ipcr.status === 'Approved' && <Notice tone="ok" title="Approved and locked">Ratings can no longer be changed.</Notice>}
         <Panel className="no-print"><IpcrSteps ipcr={ipcr} /></Panel>
         <IpcrHeader db={db} ipcr={ipcr} />
+        {(emp.role === 'line_leader' || emp.role === 'slaughter_master') && (() => {
+          const team = teamShiftRating(db, emp.id, ipcr.periodId);
+          return (
+            <Notice tone="info" title="Team rating from shifts (the basis for this IPCR)">
+              {team.shifts ? <>{(['q', 'e', 't'] as Dim[]).map((k) => `${DIM_LABEL[k]} ${team.avg[k]?.toFixed(1) ?? '—'}`).join(' · ')} → average <b className="num">{fmt(team.overall)}</b>. From {team.shifts} shifts of the {team.workers} workers {emp.name.split(' ')[0]} handles.</> : 'No shift ratings from the team yet.'}
+            </Notice>
+          );
+        })()}
         {reviewing ? (
           <>
             {restoredAt && (

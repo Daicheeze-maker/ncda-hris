@@ -103,7 +103,9 @@ export function tabsFor(db: DB, me: Employee): Item[] {
   } else if (me.role === 'admin') {
     tabs = [...home, ...pick('/admin/employees', 'Employees', <Users size={22} />), ...pick('/admin/accounts', 'Accounts', <ShieldCheck size={22} />)];
   } else {
-    tabs = [...home, ...pick('/team/output', 'Confirm', <CheckSquare size={22} />), ...pick('/team/reviews', 'Reviews', <ClipboardCheck size={22} />)];
+    tabs = [...home, ...pick('/team/output', 'Confirm', <CheckSquare size={22} />), ...pick('/team/reviews', 'Reviews', <ClipboardCheck size={22} />),
+      ...pick('/team', 'Team', <Users size={22} />), ...pick('/targets', 'Targets', <TargetIcon size={22} />)];
+    return tabs.slice(0, 5); // no More tab: My targets and My IPCR are in the avatar menu
   }
   // anything else in the menu goes behind a More tab (phones have no side menu)
   const rest = all.filter((x) => !tabs.some((t) => t.to === x.to));
@@ -225,11 +227,6 @@ export function Layout() {
             <span className="hidden text-[14px] text-ink-mute xl:inline">{today}</span>
           </div>
           <div className="flex-1 sm:hidden" />
-          {me.role !== 'office_head' && (
-            <NavLink to="/my/ipcr" className={({ isActive }) => cx('flex h-10 items-center gap-1.5 rounded-full border px-3 text-[14px] font-medium transition-colors', isActive ? 'border-brand-700 bg-brand-700 text-white' : 'border-line bg-white text-brand-800 hover:bg-brand-50')}>
-              <FileText size={17} aria-hidden /> My IPCR
-            </NavLink>
-          )}
           <div ref={menuRef} className="relative">
             <button onClick={() => setMenu((m) => !m)} aria-haspopup="menu" aria-expanded={menu} className="flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors hover:bg-canvas">
               <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-700 text-[14px] font-semibold text-white ring-2 ring-gold-400/70">{initials(me.name)}</span>
@@ -242,6 +239,7 @@ export function Layout() {
             {menu && (
               <div role="menu" className="absolute right-0 mt-2 w-64 origin-top-right animate-scale-in overflow-hidden rounded-md border border-line bg-white py-1 shadow-lift">
                 <div className="border-b border-line px-3.5 py-2.5 text-[14px] leading-relaxed text-ink-soft"><span className="font-medium text-ink">{me.position}</span><br />{sectionName(db, me.sectionId)}</div>
+                {me.role !== 'office_head' && me.role !== 'employee' && <button role="menuitem" onClick={() => go('/my/targets')} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm transition-colors hover:bg-canvas"><TargetIcon size={15} /> My targets</button>}
                 {me.role !== 'office_head' && <button role="menuitem" onClick={() => go('/my/ipcr')} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm transition-colors hover:bg-canvas"><FileText size={15} /> My IPCR</button>}
                 <button role="menuitem" onClick={() => go('/profile')} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm transition-colors hover:bg-canvas"><User size={15} /> My profile</button>
                 {me.role === 'admin' && <button role="menuitem" onClick={() => go('/admin/periods')} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm transition-colors hover:bg-canvas"><Settings2 size={15} /> Rating rules</button>}

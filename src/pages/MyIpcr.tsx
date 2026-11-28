@@ -6,7 +6,7 @@ import { useMe } from '../lib/session';
 import { saveSelfRating } from '../services/api';
 import type { Dim, QET, Score } from '../lib/types';
 import { DIM_LABEL } from '../lib/types';
-import { currentPeriod, fmtDate, ipcrOf, nameOf, ratingOf, shiftAverages, totalOutput } from '../lib/selectors';
+import { currentPeriod, fmtDate, ipcrOf, nameOf, ratingOf, shiftAverages, teamShiftRating, totalOutput } from '../lib/selectors';
 import type { Ipcr } from '../lib/types';
 import { fmt, lineAverage, quantityLevel } from '../lib/rating';
 import { Button, ConfirmDialog, DataTable, EmptyState, Field, IpcrBadge, Notice, PageHeader, Panel, RatingBadge, ScoreChoices, Textarea, useAction } from '../components/ui';
@@ -25,16 +25,19 @@ export function MyIpcr() {
   const [draft, setDraft] = useState<Record<string, { actual: string; self: QET }>>({});
   const [remarks, setRemarks] = useState('');
   const [ask, setAsk] = useState(false);
-  const [prefilled, setPrefilled] = useState<Record<string, { n: number; avg: Partial<Record<Dim, number>> }>>({});
+  const [prefilled, setPrefilled] = useState<Record<string, { n: number; avg: Partial<Record<Dim, number>>; team?: boolean }>>({});
   useEffect(() => {
     if (!ipcr) return;
     // Reuse the end-of-shift ratings: an empty self-rating starts from their rounded average.
-    const filled: Record<string, { n: number; avg: Partial<Record<Dim, number>> }> = {};
+    const filled: Record<string, { n: number; avg: Partial<Record<Dim, number>>; team?: boolean }> = {};
+    const isRater = me.role === 'line_leader' || me.role === 'slaughter_master';
     setDraft(Object.fromEntries(ipcr.lines.map((l) => {
       const self = { ...l.self };
       const t = db.targets.find((x) => x.id === l.targetId);
       if (t && (ipcr.status === 'Draft' || ipcr.status === 'Returned') && t.dims.some((d) => !self[d])) {
-        const sa = shiftAverages(db, l.targetId);
+        // a line leader's or slaughter master's own output is rated from the shifts of the people they handle
+        const team = isRater && !t.unit ? teamShiftRating(db, me.id, ipcr.periodId) : null;
+        const sa = team ? { n: team.shifts, avg: team.avg, team: true } : shiftAverages(db, l.targetId);
         let any = false;
         if (sa.n) t.dims.forEach((d) => { if (!self[d] && sa.avg[d]) { self[d] = Math.min(5, Math.max(1, Math.round(sa.avg[d]!))) as Score; any = true; } });
         if (any) filled[l.targetId] = sa;
@@ -67,6 +70,7 @@ export function MyIpcr() {
   const needed = ipcr.lines.reduce((s, l) => s + db.targets.find((x) => x.id === l.targetId)!.dims.length, 0);
   const given = ipcr.lines.reduce((s, l) => { const t = db.targets.find((x) => x.id === l.targetId)!; return s + t.dims.filter((k) => draft[l.targetId]?.self[k]).length; }, 0);
   const selfAvg = (() => { const xs = ipcr.lines.map((l) => lineAverage(draft[l.targetId]?.self ?? null, db.targets.find((x) => x.id === l.targetId)!.dims)); return xs.every((x) => x != null) ? (xs as number[]).reduce((a, b) => a + b, 0) / xs.length : null; })();
+  const team = me.role === 'line_leader' || me.role === 'slaughter_master' ? teamShiftRating(db, me.id, ipcr.periodId) : null;
   const levels = Object.fromEntries(db.settings.bands.map((b) => [b.score, b.label]));
   const selfBand = selfAvg == null ? null : [...db.settings.bands].sort((a, b) => b.min - a.min).find((b) => selfAvg >= b.min);
 
@@ -99,9 +103,15 @@ export function MyIpcr() {
                     </Field>
                   </div>
                   <h2 className="mt-5 text-[16px] font-semibold text-ink">Step 2 · Rate yourself</h2>
+                  {team && !t.unit && (
+                    <div className="mt-2 rounded-md border border-brand-600/30 bg-brand-50 px-3 py-2.5 text-[14px] text-ink">
+                      <b>Your team’s rating this period:</b> {(['q', 'e', 't'] as Dim[]).map((k) => `${DIM_LABEL[k]} ${team.avg[k]?.toFixed(1) ?? '—'}`).join(' · ')}
+                      <span className="block text-ink-soft">From {team.shifts} shifts of the {team.workers} workers you handle. Your rating depends on how they did each shift.</span>
+                    </div>
+                  )}
                   {prefilled[t.id] && (
                     <p className="mt-1 rounded-md bg-gold-100 px-3 py-2 text-[14px] text-ink">
-                      Empty answers were filled in from your <b>{prefilled[t.id].n} end-of-shift ratings</b> (average {t.dims.map((k) => `${DIM_LABEL[k]} ${prefilled[t.id].avg[k]?.toFixed(1) ?? '—'}`).join(', ')}). Change any answer that does not fit.
+                      Empty answers were filled in from {prefilled[t.id].team ? <>your team’s ratings (<b>{prefilled[t.id].n} shifts</b>)</> : <>your <b>{prefilled[t.id].n} end-of-shift ratings</b></>} (average {t.dims.map((k) => `${DIM_LABEL[k]} ${prefilled[t.id].avg[k]?.toFixed(1) ?? '—'}`).join(', ')}). Change any answer that does not fit.
                     </p>
                   )}
                   {lvl && t.dims.includes('e') && <p className="mt-1 text-[14px] text-ink-soft">Tip: your logged output matches <b>Efficiency {lvl}</b>.</p>}

@@ -24,6 +24,38 @@ export function shiftAverages(db: DB, targetId: string): { n: number; avg: Parti
   return { n: rs.length, avg };
 }
 
+/** Everyone a rater handles: their direct reports and, for the slaughter master, the reports of those reports. */
+export function handledEmployees(db: DB, raterId: string): Employee[] {
+  const out: Employee[] = []; const seen = new Set<string>([raterId]); let level = [raterId];
+  while (level.length) {
+    const next = db.employees.filter((e) => e.active && e.supervisorId && level.includes(e.supervisorId) && !seen.has(e.id));
+    next.forEach((e) => { seen.add(e.id); out.push(e); });
+    level = next.map((e) => e.id);
+  }
+  return out;
+}
+
+/**
+ * The rating of a line leader or slaughter master, built from the people they handle: for every shift,
+ * the average of the end-of-shift ratings of all their workers who worked that night; then the average
+ * of those shifts for the period, per dimension (Quality, Efficiency, Timeliness).
+ */
+export function teamShiftRating(db: DB, raterId: string, periodId?: string) {
+  const ids = new Set(handledEmployees(db, raterId).map((e) => e.id));
+  const pid = periodId ?? db.settings.currentPeriodId;
+  const inPeriod = new Set(db.targets.filter((t) => t.periodId === pid).map((t) => t.id));
+  const rs = (db.shiftRatings ?? []).filter((r) => ids.has(r.employeeId) && inPeriod.has(r.targetId));
+  const byNight = new Map<string, typeof rs>();
+  rs.forEach((r) => byNight.set(r.date, [...(byNight.get(r.date) ?? []), r]));
+  const avg: Partial<Record<Dim, number>> = {};
+  for (const d of ['q', 'e', 't'] as Dim[]) {
+    const nights = [...byNight.values()].map((list) => { const xs = list.map((r) => r.rating[d]).filter(Boolean) as number[]; return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null; }).filter((x): x is number => x != null);
+    if (nights.length) avg[d] = nights.reduce((a, b) => a + b, 0) / nights.length;
+  }
+  const vals = Object.values(avg) as number[];
+  return { shifts: byNight.size, workers: new Set(rs.map((r) => r.employeeId)).size, avg, overall: vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null };
+}
+
 export const totalOutput = (db: DB, t: Target, onlyConfirmed = false) =>
   logsOf(db, t.id).filter((l) => !onlyConfirmed || l.status !== 'Logged').reduce((s, l) => s + l.quantity, 0);
 
