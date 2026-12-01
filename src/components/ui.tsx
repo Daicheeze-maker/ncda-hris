@@ -35,8 +35,9 @@ export function Field({ label, hint, error, children, required, htmlFor }: { lab
   );
 }
 const inputCls = 'w-full rounded border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-mute hover:border-[#c5cad2] disabled:bg-canvas disabled:text-ink-mute';
-export const Input = ({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={cx(inputCls, 'h-11 sm:h-10', className)} />;
-export const Textarea = ({ className, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea {...p} className={cx(inputCls, 'py-2 min-h-[72px]', className)} />;
+// QA 1 Dec 2026: text fields have a sensible length limit, so a pasted essay cannot break tables or the print layout.
+export const Input = ({ className, maxLength = 200, ...p }: InputHTMLAttributes<HTMLInputElement>) => <input maxLength={maxLength} {...p} className={cx(inputCls, 'h-11 sm:h-10', className)} />;
+export const Textarea = ({ className, maxLength = 1000, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea maxLength={maxLength} {...p} className={cx(inputCls, 'py-2 min-h-[72px]', className)} />;
 export const Select = ({ className, children, ...p }: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={cx(inputCls, 'h-11 pr-8 sm:h-10', className)}>{children}</select>;
 
 // ---- layout pieces ----------------------------------------------------------------------
@@ -216,7 +217,7 @@ export function DataTable<T>({ rows, columns, rowKey, pageSize = 15, empty, onRo
   return (
     <div>
       {/* desktop / tablet */}
-      <div className="hidden overflow-x-auto md:block">
+      <div className="relative hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="border-b border-line bg-[#f8f9fa] text-left">

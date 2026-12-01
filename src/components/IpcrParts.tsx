@@ -101,7 +101,7 @@ export function TargetSummary({ db, t }: { db: DB; t: Target }) {
 /** The five-level descriptors of an output (the rubric shown while rating, FR 2.1). */
 export function Rubric({ t }: { t: Target }) {
   return (
-    <div className="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600" tabIndex={0} role="region" aria-label="Rating guide (scroll sideways on small screens)">
+    <div className="relative overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600" tabIndex={0} role="region" aria-label="Rating guide (scroll sideways on small screens)">
       <table className="w-full min-w-[520px] text-[14px]">
         <thead><tr className="text-left text-ink-mute"><th className="w-24 py-1.5 pr-3 font-medium">Dimension</th>{[5, 4, 3, 2, 1].map((n) => <th key={n} className="py-1.5 pr-3 font-medium"><span className="num">{n}</span></th>)}</tr></thead>
         <tbody>

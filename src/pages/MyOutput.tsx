@@ -164,7 +164,7 @@ export function LogOutput() {
             <Field label={`Number of ${t?.unit}`} htmlFor="q" required>
               <div className="flex items-stretch gap-2">
                 <Button type="button" size="lg" aria-label="Decrease by one" disabled={locked} onClick={() => step(-1)} icon={<Minus size={18} />} />
-                <Input id="q" inputMode="numeric" pattern="[0-9]*" disabled={locked} className="h-12 flex-1 text-center text-xl num" value={qty} onChange={(e) => setQty(e.target.value.replace(/[^0-9]/g, ''))} placeholder="0" />
+                <Input id="q" inputMode="numeric" pattern="[0-9]*" maxLength={5} disabled={locked} className="h-12 flex-1 text-center text-xl num" value={qty} onChange={(e) => setQty(e.target.value.replace(/[^0-9]/g, ''))} placeholder="0" />
                 <Button type="button" size="lg" aria-label="Increase by one" disabled={locked} onClick={() => step(1)} icon={<Plus size={18} />} />
               </div>
               {!locked && (

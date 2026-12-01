@@ -121,7 +121,7 @@ export function AdminAccounts() {
         crumbs={[{ label: 'Administration' }, { label: 'Accounts and roles' }]} />
       <div className="flex flex-col gap-5">
         <Panel title="What each role can do" pad={false}>
-          <div className="overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600" tabIndex={0} role="region" aria-label="What each role can do (scroll sideways on small screens)"><table className="w-full min-w-[640px] text-[14px]">
+          <div className="relative overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600" tabIndex={0} role="region" aria-label="What each role can do (scroll sideways on small screens)"><table className="w-full min-w-[640px] text-[14px]">
             <thead><tr className="border-b border-line bg-[#f8f9fa] text-left text-ink-soft"><th className="px-3 py-2 font-semibold">Function</th>{ROLES.map((r) => <th key={r} className="px-3 py-2 font-semibold">{ROLE_LABEL[r]}</th>)}</tr></thead>
             <tbody>{[
               ['Log own output, confirm targets, self-rate', [1, 1, 1, 0, 1]],

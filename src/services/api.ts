@@ -292,15 +292,18 @@ export function rateProgram(id: string, actual: string, rating: QET) {
 
 // ---- administration (FR 5.1, NFR Security) ----------------------------------------------------
 const requireAdmin = (db: DB) => { const me = actor(db); if (me.role !== 'admin') deny('Only the system administrator can do this.'); return me; };
+/** Next free employee id (E001, E002, …). Counting rows could reuse an id if a number were ever skipped. */
+const nextEmployeeId = (db: DB) => `E${String(Math.max(0, ...db.employees.map((x) => Number(x.id.slice(1)) || 0)) + 1).padStart(3, '0')}`;
 
 export function saveEmployee(e: Employee, isNew: boolean) {
   commit((db) => {
-    requireAdmin(db);
+    const me = requireAdmin(db);
     if (!e.name.trim() || !e.position.trim() || !e.pisNo.trim()) deny('Name, position, and PIS number are required.');
+    if (!isNew && e.id === me.id && (!e.active || e.role !== 'admin')) deny('You cannot deactivate your own account or remove your own administrator role.');
     if (db.employees.some((x) => x.pisNo === e.pisNo && x.id !== e.id)) deny('Another employee already has this PIS number.');
     if (e.supervisorId === e.id) deny('An employee cannot be his or her own rater.');
     if (isNew) {
-      const id = `E${String(db.employees.length + 1).padStart(3, '0')}`;
+      const id = nextEmployeeId(db);
       db.employees.push({ ...e, id, source: 'Encoded' });
       db.accounts.push({ username: e.name.toLowerCase().replace(/[^a-z]/g, '').slice(0, 12) + id.slice(-3), employeeId: id, role: e.role, active: true });
       audit(db, 'Encoded employee', e.name, `${e.position}; account created`);
@@ -323,7 +326,7 @@ export function importEmployees(rows: { pisNo: string; name: string; position: s
       const ex = db.employees.find((e) => e.pisNo === r.pisNo);
       if (ex) { ex.name = r.name; ex.position = r.position; ex.sectionId = r.sectionId; updated++; }
       else {
-        const id = `E${String(db.employees.length + 1).padStart(3, '0')}`;
+        const id = nextEmployeeId(db);
         db.employees.push({ id, pisNo: r.pisNo, name: r.name, position: r.position, sectionId: r.sectionId, pitStopId: null, supervisorId: null, role: 'employee', active: true, source: 'PIS import' });
         db.accounts.push({ username: r.name.toLowerCase().replace(/[^a-z]/g, '').slice(0, 12) + id.slice(-3), employeeId: id, role: 'employee', active: true });
         added++;
@@ -379,8 +382,9 @@ export function setPeriodStatus(id: string, status: 'Open' | 'Closed') {
   commit((db) => {
     requireAdmin(db);
     const p = db.periods.find((x) => x.id === id)!;
+    // Only one period can be open: opening one closes the others (QA 1 Dec 2026).
+    if (status === 'Open') { db.periods.forEach((x) => { if (x.id !== id) x.status = 'Closed'; }); db.settings.currentPeriodId = id; }
     p.status = status;
-    if (status === 'Open') db.settings.currentPeriodId = id;
     audit(db, status === 'Open' ? 'Opened rating period' : 'Closed rating period', p.id, p.label);
   });
 }
@@ -405,6 +409,7 @@ export function setAccount(employeeId: string, patch: { active?: boolean; role?:
   commit((db) => {
     const me = requireAdmin(db);
     if (employeeId === me.id && patch.active === false) deny('You cannot deactivate your own account.');
+    if (employeeId === me.id && patch.role && patch.role !== 'admin') deny('You cannot remove your own administrator role.');
     const a = db.accounts.find((x) => x.employeeId === employeeId)!;
     const e = db.employees.find((x) => x.id === employeeId)!;
     Object.assign(a, patch);
