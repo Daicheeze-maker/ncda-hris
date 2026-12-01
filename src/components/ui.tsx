@@ -87,22 +87,11 @@ export function useMounted() {
 }
 
 /** Counts up to a number from records; shows it at once if the viewer prefers less motion. */
-export function CountUp({ value, decimals, duration = 700 }: { value: number; decimals?: number; duration?: number }) {
-  const [n, setN] = useState(() => (reduceMotion() ? value : 0));
-  useEffect(() => {
-    if (reduceMotion()) { setN(value); return; }
-    let raf = 0;
-    const start = performance.now();
-    const tick = (t: number) => {
-      const k = Math.min(1, (t - start) / duration);
-      setN(value * (1 - Math.pow(1 - k, 3)));
-      if (k < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [value, duration]);
+// Design system pass (1 Dec 2026): numbers no longer count up. The real value shows at once,
+// so readers and screen readers never meet a half-way number.
+export function CountUp({ value, decimals }: { value: number; decimals?: number; duration?: number }) {
   const d = decimals ?? (Number.isInteger(value) ? 0 : 2);
-  return <>{n.toLocaleString('en-PH', { minimumFractionDigits: d, maximumFractionDigits: d })}</>;
+  return <>{value.toLocaleString('en-PH', { minimumFractionDigits: d, maximumFractionDigits: d })}</>;
 }
 
 /** A plain figure with a label. Used sparingly; every number comes from records. */
@@ -218,6 +207,11 @@ export function DataTable<T>({ rows, columns, rowKey, pageSize = 15, empty, onRo
   const allOn = selectable && selectableRows.length > 0 && selectableRows.every((r) => selectable.selected.has(rowKey(r)));
   const toggleAll = () => { const s = new Set(selectable!.selected); selectableRows.forEach((r) => (allOn ? s.delete(rowKey(r)) : s.add(rowKey(r)))); selectable!.onChange(s); };
   const toggle = (r: T) => { const s = new Set(selectable!.selected); const k = rowKey(r); s.has(k) ? s.delete(k) : s.add(k); selectable!.onChange(s); };
+  // Rows that open on click also open with Enter or Space, so keyboard users can reach them (WCAG 2.1.1).
+  const rowKeys = (r: T) => onRowClick ? {
+    tabIndex: 0,
+    onKeyDown: (e: React.KeyboardEvent) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onRowClick(r); } },
+  } : {};
 
   return (
     <div>
@@ -240,7 +234,7 @@ export function DataTable<T>({ rows, columns, rowKey, pageSize = 15, empty, onRo
           </thead>
           <tbody>
             {view.map((r) => (
-              <tr key={rowKey(r)} onClick={onRowClick ? () => onRowClick(r) : undefined} className={cx('border-b border-line transition-colors duration-100 last:border-0', rowClassName?.(r), onRowClick && 'cursor-pointer hover:bg-brand-50/50')}>
+              <tr key={rowKey(r)} {...rowKeys(r)} onClick={onRowClick ? () => onRowClick(r) : undefined} className={cx('border-b border-line transition-colors duration-100 last:border-0', rowClassName?.(r), onRowClick && 'cursor-pointer hover:bg-brand-50/50 focus-visible:bg-brand-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600')}>
                 {selectable && <td className="px-3 py-2.5" onClick={(e) => e.stopPropagation()}>{(selectable.isSelectable?.(r) ?? true) && <input type="checkbox" aria-label="Select row" checked={selectable.selected.has(rowKey(r))} onChange={() => toggle(r)} className="h-4 w-4 accent-brand-700" />}</td>}
                 {columns.map((c) => <td key={c.key} className={cx('px-3 py-2.5 align-middle text-ink', c.className)}>{c.cell(r)}</td>)}
               </tr>
@@ -251,7 +245,7 @@ export function DataTable<T>({ rows, columns, rowKey, pageSize = 15, empty, onRo
       {/* phones */}
       <ul className="divide-y divide-line md:hidden">
         {view.map((r) => (
-          <li key={rowKey(r)} className={cx('flex gap-3 px-4 py-3', rowClassName?.(r), onRowClick && 'active:bg-canvas')} onClick={onRowClick ? () => onRowClick(r) : undefined}>
+          <li key={rowKey(r)} {...rowKeys(r)} className={cx('flex gap-3 px-4 py-3', rowClassName?.(r), onRowClick && 'cursor-pointer active:bg-canvas focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-600')} onClick={onRowClick ? () => onRowClick(r) : undefined}>
             {selectable && (selectable.isSelectable?.(r) ?? true) && <input type="checkbox" aria-label="Select row" checked={selectable.selected.has(rowKey(r))} onChange={() => toggle(r)} onClick={(e) => e.stopPropagation()} className="mt-1 h-5 w-5 shrink-0 accent-brand-700" />}
             <div className="min-w-0 flex-1">
               {mobileTitle && <div className="mb-1 font-medium text-ink">{mobileTitle(r)}</div>}

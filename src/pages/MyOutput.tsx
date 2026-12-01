@@ -177,7 +177,7 @@ export function LogOutput() {
                 </div>
               )}
             </Field>
-            <label className="flex items-center gap-2.5 text-sm"><input type="checkbox" disabled={locked} className="h-5 w-5 accent-brand-700" checked={hasDelay} onChange={(e) => setHasDelay(e.target.checked)} /> The line was delayed by something outside my pit stop</label>
+            <label className="flex items-center gap-2.5 text-sm"><input type="checkbox" disabled={locked} className="h-6 w-6 accent-brand-700" checked={hasDelay} onChange={(e) => setHasDelay(e.target.checked)} /> The line was delayed by something outside my pit stop</label>
             {hasDelay && <Field label="What caused the delay" htmlFor="dl"><Textarea id="dl" disabled={locked} value={delay} onChange={(e) => setDelay(e.target.value)} placeholder="For example: power interruption, line stopped 30 minutes" /></Field>}
           </div>
           <div className="border-t border-line p-4"><Button kind="primary" size="lg" type="submit" disabled={locked} className="w-full" icon={<Check size={18} />}>{existing ? 'Update entry' : 'Save output'}</Button></div>

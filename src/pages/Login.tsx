@@ -46,9 +46,9 @@ export function Login() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas lg:flex-row">
+    <main className="flex min-h-screen flex-col bg-canvas lg:flex-row">
       {/* brand panel */}
-      <div className="bg-grid relative overflow-hidden bg-brand-900 px-6 py-8 text-white lg:flex lg:w-[44%] lg:flex-col lg:justify-between lg:px-14 lg:py-12">
+      <div className="relative overflow-hidden bg-brand-900 px-6 py-8 text-white lg:flex lg:w-[44%] lg:flex-col lg:justify-between lg:px-14 lg:py-12">
         <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-gold-400/10 blur-3xl" />
         <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-20 h-96 w-96 rounded-full bg-brand-600/40 blur-3xl" />
         <div className="relative animate-page-in"><Logo size={40} subtitle="Naga City District Abattoir" /></div>
@@ -64,12 +64,12 @@ export function Login() {
             {FEATURES.map((f) => (
               <li key={f.title} className="flex gap-3 rounded-md border border-white/10 bg-white/[0.04] p-3.5">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-gold-400/15 text-gold-400">{f.icon}</span>
-                <span><span className="block text-sm font-medium">{f.title}</span><span className="block text-[14px] text-brand-100/70">{f.text}</span></span>
+                <span><span className="block text-sm font-medium">{f.title}</span><span className="block text-[14px] text-brand-100/80">{f.text}</span></span>
               </li>
             ))}
           </ul>
         </div>
-        <p className="relative mt-8 hidden max-w-md text-[14px] leading-relaxed text-brand-100/50 lg:block">Prototype from the GRP35 needs and feasibility study (UNC BSIT). All names, targets, and ratings are sample data, not records of the office.</p>
+        <p className="relative mt-8 hidden max-w-md text-[14px] leading-relaxed text-brand-100/80 lg:block">Prototype from the GRP35 needs and feasibility study (UNC BSIT). All names, targets, and ratings are sample data, not records of the office.</p>
       </div>
 
       {/* sign-in */}
@@ -116,6 +116,6 @@ export function Login() {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

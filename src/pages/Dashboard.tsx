@@ -182,7 +182,7 @@ function HeadDashboard({ db, me }: { db: DB; me: Employee }) {
         </Panel>
         <Panel title="Flagged ratings" pad={false} actions={<Link to="/reports" className="text-[14px] text-brand-700 hover:underline">Summary</Link>}>
           {flagged.length ? <ul className="divide-y divide-line">{flagged.map(({ e, f }) => (
-            <li key={e.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"><span className="min-w-0"><span className="block truncate font-medium">{e.name}</span><span className="block text-[14px] text-ink-mute">{e.position}</span></span><span className="flex min-w-0 max-w-[60%] flex-col items-end gap-1 text-right">{f.map((x) => <Badge key={x.kind} tone={x.kind === 'outstanding' ? 'ok' : 'bad'}>{x.text}</Badge>)}</span></li>
+            <li key={e.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"><span className="min-w-0"><span className="block truncate font-medium">{e.name}</span><span className="block text-[14px] text-ink-mute">{e.position}</span></span><span className="flex min-w-0 max-w-[60%] flex-col items-end gap-1 text-right [&>span]:whitespace-normal">{f.map((x) => <Badge key={x.kind} tone={x.kind === 'outstanding' ? 'ok' : 'bad'}>{x.text}</Badge>)}</span></li>
           ))}</ul> : <EmptyState title="No flagged ratings">Low ratings, two low ratings in a row, and Outstanding ratings appear here after review.</EmptyState>}
         </Panel>
       </div>

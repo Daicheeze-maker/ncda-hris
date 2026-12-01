@@ -146,7 +146,7 @@ export function Layout() {
       <div className="flex-1 overflow-y-auto px-3 py-4">
         {nav.map((g, gi) => (
           <div key={gi} className="mb-4">
-            {g.title && <div className="px-2.5 pb-1.5 text-[14px] font-semibold uppercase tracking-[0.12em] text-brand-100/45">{g.title}</div>}
+            {g.title && <div className="px-2.5 pb-1.5 text-[14px] font-semibold uppercase tracking-[0.12em] text-brand-100/75">{g.title}</div>}
             {g.items.map((it) => (
               <NavLink key={it.to} to={it.to} end={it.to === '/' || it.to === '/team'}
                 className={({ isActive }) => cx(
@@ -156,7 +156,7 @@ export function Layout() {
                 )}>
                 {({ isActive }) => (
                   <>
-                    <span className={cx('shrink-0 transition-colors duration-150', isActive ? 'text-gold-400' : 'text-brand-100/60 group-hover:text-brand-100')}>{it.icon}</span>
+                    <span className={cx('shrink-0 transition-colors duration-150', isActive ? 'text-gold-400' : 'text-brand-100/75 group-hover:text-brand-100')}>{it.icon}</span>
                     <span className="flex-1 truncate">{it.label}</span>
                     {it.count != null && <span className="min-w-[20px] rounded-full bg-gold-400 px-1.5 text-center font-mono text-[14px] font-medium leading-[19px] text-brand-900">{it.count}</span>}
                   </>
@@ -171,11 +171,11 @@ export function Layout() {
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gold-400 text-[14px] font-semibold text-brand-900">{initials(me.name)}</span>
           <span className="min-w-0 flex-1 leading-tight">
             <span className="block truncate text-[14px] font-medium text-white">{me.name}</span>
-            <span className="block truncate text-[14px] text-brand-100/60">{ROLE_LABEL[me.role]}</span>
+            <span className="block truncate text-[14px] text-brand-100/75">{ROLE_LABEL[me.role]}</span>
           </span>
-          <button onClick={() => signOut()} aria-label="Sign out" title="Sign out" className="rounded-md p-1.5 text-brand-100/60 transition-colors hover:bg-white/10 hover:text-white"><LogOut size={16} /></button>
+          <button onClick={() => signOut()} aria-label="Sign out" title="Sign out" className="rounded-md p-1.5 text-brand-100/75 transition-colors hover:bg-white/10 hover:text-white"><LogOut size={16} /></button>
         </div>
-        <p className="mt-2.5 px-1 text-[14px] leading-relaxed text-brand-100/45">Prototype with sample data. Not connected to the city PIS.</p>
+        <p className="mt-2.5 px-1 text-[14px] leading-relaxed text-brand-100/75">Prototype with sample data. Not connected to the city PIS.</p>
       </div>
     </nav>
   );
@@ -184,7 +184,7 @@ export function Layout() {
     <div className="min-h-screen bg-canvas">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[70] focus:rounded focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
       {/* desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 bg-brand-900 lg:block" style={{ backgroundImage: 'radial-gradient(120% 50% at 0% 0%, rgba(242,200,50,.09), transparent 60%)' }}>{sidebar}</aside>
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 bg-brand-900 lg:block">{sidebar}</aside>
       {/* phones: no side menu. "More" opens this sheet with the pages that are not in the bottom bar. */}
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="More pages">
@@ -217,7 +217,6 @@ export function Layout() {
           <div className="hidden min-w-0 flex-1 items-center gap-3 sm:flex">
             <span className="inline-flex min-w-0 items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-[14px] shadow-sm">
               <span className="relative flex h-2 w-2 shrink-0">
-                {p.status === 'Open' && <span className="absolute inline-flex h-full w-full animate-ping-soft rounded-full bg-ok-600" />}
                 <span className={cx('relative inline-flex h-2 w-2 rounded-full', p.status === 'Open' ? 'bg-ok-600' : 'bg-ink-mute')} />
               </span>
               <span className="hidden text-ink-soft md:inline">Rating period</span>

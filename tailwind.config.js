@@ -26,8 +26,6 @@ export default {
         'drawer-in': { from: { transform: 'translateX(-100%)' }, to: { transform: 'none' } },
         'sheet-in': { from: { transform: 'translateY(100%)' }, to: { transform: 'none' } },
         'toast-in': { from: { opacity: '0', transform: 'translateY(12px) scale(.98)' }, to: { opacity: '1', transform: 'none' } },
-        'ping-soft': { '0%': { transform: 'scale(1)', opacity: '.55' }, '80%,100%': { transform: 'scale(2.4)', opacity: '0' } },
-        float: { '0%,100%': { transform: 'translateY(0)' }, '50%': { transform: 'translateY(-6px)' } },
       },
       animation: {
         'page-in': 'rise-in .34s cubic-bezier(.2,.7,.2,1) both',
@@ -36,8 +34,6 @@ export default {
         'drawer-in': 'drawer-in .26s cubic-bezier(.2,.7,.2,1) both',
         'sheet-in': 'sheet-in .28s cubic-bezier(.2,.7,.2,1) both',
         'toast-in': 'toast-in .28s cubic-bezier(.2,.7,.2,1) both',
-        'ping-soft': 'ping-soft 1.8s cubic-bezier(0,0,.2,1) infinite',
-        float: 'float 6s ease-in-out infinite',
       },
     },
   },
