@@ -3,14 +3,20 @@
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Printer } from 'lucide-react';
 import { useDB } from '../services/store';
+import { useMe } from '../lib/session';
+import { recordPrint } from '../services/api';
 import { DIM_LABEL, type Dim } from '../lib/types';
 import { empById, fmtDate, nameOf, ratingOf, sectionName } from '../lib/selectors';
 import { finalQET, fmt, lineAverage } from '../lib/rating';
-import { Button, EmptyState, Notice, PageHeader, Panel } from '../components/ui';
+import { Button, EmptyState, Notice, PageHeader, Panel, useAction } from '../components/ui';
 
 export function PrintIpcrs() {
   const db = useDB();
   const nav = useNavigate();
+  const me = useMe();
+  const run = useAction();
+  const isAdmin = me.role === 'admin';
+  const back = isAdmin ? '/' : '/approvals';
   const [params] = useSearchParams();
   const periodId = params.get('period') ?? db.settings.currentPeriodId;
   const ids = params.get('ids')?.split(',').filter(Boolean);
@@ -23,9 +29,12 @@ export function PrintIpcrs() {
   return (
     <>
       <div className="no-print">
-        <PageHeader title="Print approved IPCRs" description={`${list.length} approved IPCR${list.length === 1 ? '' : 's'} for ${period.label}, one per page. Have them signed, submit them to the City HRMO, then record the submission on the Approvals page.`}
-          crumbs={[{ label: 'Approvals', to: '/approvals' }, { label: 'Print' }]}
-          actions={<><Button icon={<ArrowLeft size={16} />} onClick={() => nav('/approvals')}>Back</Button><Button kind="primary" icon={<Printer size={16} />} disabled={!list.length} onClick={() => window.print()}>Print</Button></>} />
+        <PageHeader title="Print approved IPCRs" description={isAdmin
+            ? `${list.length} approved IPCR${list.length === 1 ? '' : 's'} for ${period.label}, one per page. Have them signed and give them to the office head, who records the submission to the City HRMO.`
+            : `${list.length} approved IPCR${list.length === 1 ? '' : 's'} for ${period.label}, one per page. Have them signed, submit them to the City HRMO, then record the submission on the Approvals page.`}
+          crumbs={isAdmin ? [{ label: 'Administration' }, { label: 'Print IPCRs' }] : [{ label: 'Approvals', to: '/approvals' }, { label: 'Print' }]}
+          actions={<><Button icon={<ArrowLeft size={16} />} onClick={() => nav(back)}>Back</Button><Button kind="primary" icon={<Printer size={16} />} disabled={!list.length} onClick={() => { if (run(() => recordPrint(list.map((i) => i.id)))) window.print(); }}>Print</Button></>} />
+        {isAdmin && <div className="mb-3"><Notice tone="info">You can see these ratings only because the office head has approved and locked them. Each print is saved in the activity log.</Notice></div>}
         <div className="mb-5"><Notice tone="warn">Prototype: the layout follows the fields of the CSC IPCR form. The office will provide a blank copy of its own IPCR form, and the layout will be matched to it. The data is sample data.</Notice></div>
       </div>
       {!list.length && <Panel><EmptyState title="No approved IPCRs to print" /></Panel>}

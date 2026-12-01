@@ -117,7 +117,7 @@ export function AdminAccounts() {
   const rows = db.accounts.filter((a) => (role === 'all' || a.role === role) && (!q || `${a.username} ${nameOf(db, a.employeeId)}`.toLowerCase().includes(q.toLowerCase())));
   return (
     <>
-      <PageHeader title="Accounts and roles" description="A role decides what a person can see. Ratings are visible only to the employee, the rater, the slaughter master for floor sections, and the office head. The system administrator manages accounts but does not see ratings."
+      <PageHeader title="Accounts and roles" description="A role decides what a person can see. Ratings are visible only to the employee, the rater, the slaughter master for floor sections, and the office head. The system administrator manages accounts and sees ratings only when printing IPCRs the office head has already approved."
         crumbs={[{ label: 'Administration' }, { label: 'Accounts and roles' }]} />
       <div className="flex flex-col gap-5">
         <Panel title="What each role can do" pad={false}>
@@ -130,6 +130,7 @@ export function AdminAccounts() {
               ['See ratings of floor sections', [0, 0, 1, 1, 0]],
               ['Set targets, approve IPCRs, OPCR, summary', [0, 0, 0, 1, 0]],
               ['Employee list, accounts, rating rules', [0, 0, 0, 0, 1]],
+              ['Print approved IPCRs (each print is logged)', [0, 0, 0, 1, 1]],
             ].map(([f, v]) => <tr key={f as string} className="border-b border-line last:border-0"><td className="px-3 py-2">{f as string}</td>{(v as number[]).map((x, i) => <td key={i} className="px-3 py-2">{x ? <Badge tone="ok">Yes</Badge> : <span className="text-ink-mute">—</span>}</td>)}</tr>)}</tbody>
           </table></div>
           <p className="border-t border-line px-4 py-2.5 text-[14px] text-ink-mute">Line leaders, the slaughter master, and the office head review only the employees assigned to them as rater. These checks must also be enforced by the server.</p>

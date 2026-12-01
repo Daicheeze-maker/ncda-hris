@@ -54,7 +54,7 @@ export function App() {
             <Route path="team/reviews" element={<Guard rule={hasTeam}><TeamReviews /></Guard>} />
             <Route path="approvals" element={<Guard rule={isRole('office_head')}><Approvals /></Guard>} />
             <Route path="targets" element={<Guard rule={(me, db) => me.role === 'office_head' || hasTeam(me, db)}><Targets /></Guard>} />
-            <Route path="print/ipcrs" element={<Guard rule={isRole('office_head')}><PrintIpcrs /></Guard>} />
+            <Route path="print/ipcrs" element={<Guard rule={(me) => me.role === 'office_head' || me.role === 'admin'}><PrintIpcrs /></Guard>} />
             <Route path="opcr" element={<Guard rule={isRole('office_head')}><Opcr /></Guard>} />
             <Route path="reports" element={<Guard rule={isRole('office_head')}><Reports /></Guard>} />
             <Route path="audit" element={<Guard rule={isRole('office_head')}><AuditLog scope="ratings" /></Guard>} />

@@ -31,7 +31,7 @@ export function canSeeRatingsOf(db: DB, viewer: Employee, emp: Employee): boolea
   if (viewer.role === 'office_head') return true;
   if (emp.supervisorId === viewer.id) return true;
   if (viewer.role === 'slaughter_master') return !!sectionOf(db, emp)?.floor;
-  return false; // the system administrator manages accounts, not ratings
+  return false; // the system administrator manages accounts, not ratings (it may only print approved IPCRs: recordPrint)
 }
 export const isRaterOf = (viewer: Employee, emp: Employee) => emp.supervisorId === viewer.id;
 export const teamOf = (db: DB, viewer: Employee) => db.employees.filter((e) => e.active && canSeeRatingsOf(db, viewer, e) && e.id !== viewer.id);
@@ -253,6 +253,25 @@ export function markSubmittedToHrmo(ids: string[]) {
       if (!i!.hrmoSubmittedAt) { i!.hrmoSubmittedAt = now(); i!.history.push({ at: now(), by: me.id, action: 'Printed copy submitted to the City HRMO', remarks: null }); n++; }
     }
     audit(db, 'Submitted IPCRs to the City HRMO', 'IPCR', `${n} printed IPCR${n === 1 ? '' : 's'}`);
+  });
+}
+
+/**
+ * Printing approved IPCRs (group decision, 1 Dec 2026): the office head or the system administrator may print.
+ * The administrator sees ratings only here, and only once the office head has approved and locked the IPCR.
+ * Every print is written to the IPCR's history and to the record of changes.
+ */
+export const canPrintApproved = (me: Employee) => me.role === 'office_head' || me.role === 'admin';
+export function recordPrint(ids: string[]) {
+  commit((db) => {
+    const me = actor(db);
+    if (!canPrintApproved(me)) deny('Only the office head or the system administrator can print approved IPCRs.');
+    for (const id of ids) {
+      const i = db.ipcrs.find((x) => x.id === id);
+      if (!i || i.status !== 'Approved') deny('Only approved IPCRs can be printed.');
+      i!.history.push({ at: now(), by: me.id, action: 'Printed for the City HRMO', remarks: null });
+    }
+    audit(db, 'Printed approved IPCRs', 'IPCR', `${ids.length} IPCR${ids.length === 1 ? '' : 's'}`);
   });
 }
 

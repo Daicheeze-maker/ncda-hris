@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3, Building2, CalendarRange, CheckSquare, ClipboardCheck, ClipboardList, FileCheck2, FileText, Gauge, History,
-  ChevronRight, Home, LogOut, PenLine, Star, Settings2, ShieldCheck, Target as TargetIcon, User, Users, ChevronDown,
+  ChevronRight, Home, LogOut, Printer, PenLine, Star, Settings2, ShieldCheck, Target as TargetIcon, User, Users, ChevronDown,
 } from 'lucide-react';
 import { useDB } from '../services/store';
 import { useMe, useSession } from '../lib/session';
@@ -77,6 +77,7 @@ export function navFor(db: DB, me: Employee): Group[] {
       { to: '/admin/accounts', label: 'Accounts and roles', icon: <ShieldCheck size={17} /> },
       { to: '/admin/structure', label: 'Sections and pit stops', icon: <Building2 size={17} /> },
       { to: '/admin/periods', label: 'Periods and rating rules', icon: <CalendarRange size={17} /> },
+      { to: '/print/ipcrs', label: 'Print IPCRs', icon: <Printer size={17} /> },
       { to: '/admin/audit', label: 'Activity log', icon: <History size={17} /> },
     ] });
   }
@@ -101,7 +102,7 @@ export function tabsFor(db: DB, me: Employee): Item[] {
   } else if (me.role === 'office_head') {
     tabs = [...home, ...pick('/approvals', 'Approvals', <FileCheck2 size={22} />), ...pick('/opcr', 'OPCR', <Building2 size={22} />), ...pick('/reports', 'Summary', <BarChart3 size={22} />)];
   } else if (me.role === 'admin') {
-    tabs = [...home, ...pick('/admin/employees', 'Employees', <Users size={22} />), ...pick('/admin/accounts', 'Accounts', <ShieldCheck size={22} />)];
+    tabs = [...home, ...pick('/admin/employees', 'Employees', <Users size={22} />), ...pick('/admin/accounts', 'Accounts', <ShieldCheck size={22} />), ...pick('/print/ipcrs', 'Print', <Printer size={22} />)];
   } else {
     tabs = [...home, ...pick('/team/output', 'Confirm', <CheckSquare size={22} />), ...pick('/team/reviews', 'Reviews', <ClipboardCheck size={22} />),
       ...pick('/team', 'Team', <Users size={22} />), ...pick('/targets', 'Targets', <TargetIcon size={22} />)];
