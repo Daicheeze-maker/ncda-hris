@@ -8,6 +8,7 @@ import { localDate, countedTargets, currentPeriod, empById, flagsFor, fmtDate, f
 import { fmt, periodProgress } from '../lib/rating';
 import { Badge, Button, DataTable, EmptyState, IpcrBadge, LogBadge, Notice, PageHeader, Panel, RatingBadge, Stat, StatRow } from '../components/ui';
 import { TargetProgress } from './MyOutput';
+import { OtherPages } from '../components/Layout';
 
 const daysLeft = (end: string) => Math.max(0, Math.round((new Date(end + 'T00:00:00').getTime() - new Date(today() + 'T00:00:00').getTime()) / 864e5));
 const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return localDate(d); };
@@ -25,6 +26,7 @@ export function Dashboard() {
         {me.role === 'admin' && <AdminDashboard db={db} />}
         {(me.role === 'line_leader' || me.role === 'slaughter_master') && <RaterDashboard db={db} me={me} />}
         {me.role !== 'office_head' && <MyWork db={db} me={me} compact={me.role !== 'employee'} />}
+        {(me.role === 'office_head' || me.role === 'admin') && <OtherPages db={db} me={me} />}
       </div>
     </>
   );
@@ -159,8 +161,17 @@ function HeadDashboard({ db, me }: { db: DB; me: Employee }) {
   const flagged = teamOf(db, me).map((e) => ({ e, f: flagsFor(db, e) })).filter((x) => x.f.length);
   const pipeline: IpcrStatus[] = ['Draft', 'For review', 'For approval', 'Returned', 'Approved'];
   const hrmo = new Date(p.end + 'T00:00:00'); hrmo.setDate(hrmo.getDate() + db.settings.hrmoDeadlineDays);
+  const staff = new Set(directReports(db, me).map((e) => e.id));
+  const toRate = ips.filter((i) => i.status === 'For review' && staff.has(i.employeeId)).length;
   return (
     <>
+      {toRate > 0 && (
+        <Link to="/team/reviews" className="flex items-center gap-3 rounded-md border border-warn-600/40 bg-warn-50 px-4 py-3 hover:bg-[#fbe7d3]">
+          <ClipboardCheck size={20} className="shrink-0 text-warn-700" aria-hidden />
+          <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold text-ink">Rate your staff</span><span className="block text-[14px] text-ink-soft">{toRate} IPCR{toRate === 1 ? '' : 's'} from your office staff {toRate === 1 ? 'is' : 'are'} waiting for your rating.</span></span>
+          <ArrowRight size={16} className="shrink-0 text-ink-mute" aria-hidden />
+        </Link>
+      )}
       <StatRow>
         <Stat icon={<FileCheck2 size={17} />} label="Waiting for approval" value={forApproval.length} tone={forApproval.length ? 'warn' : undefined} note="reviewed by the raters" to="/approvals" />
         <Stat icon={<Target size={17} />} label="Targets not confirmed" value={unconfirmed} tone={unconfirmed ? 'warn' : undefined} note="by the employee" to="/targets" />

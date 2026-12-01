@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3, Building2, CalendarRange, CheckSquare, ClipboardCheck, ClipboardList, FileCheck2, FileText, Gauge, History,
-  Home, LogOut, MoreHorizontal, PenLine, Star, Settings2, ShieldCheck, Target as TargetIcon, User, Users, X, ChevronDown,
+  ChevronRight, Home, LogOut, PenLine, Star, Settings2, ShieldCheck, Target as TargetIcon, User, Users, ChevronDown,
 } from 'lucide-react';
 import { useDB } from '../services/store';
 import { useMe, useSession } from '../lib/session';
@@ -107,10 +107,39 @@ export function tabsFor(db: DB, me: Employee): Item[] {
       ...pick('/team', 'Team', <Users size={22} />), ...pick('/targets', 'Targets', <TargetIcon size={22} />)];
     return tabs.slice(0, 5); // no More tab: My targets and My IPCR are in the avatar menu
   }
-  // anything else in the menu goes behind a More tab (phones have no side menu)
-  const rest = all.filter((x) => !tabs.some((t) => t.to === x.to));
-  if (rest.length) tabs = [...tabs.slice(0, 4), { to: '#more', label: 'More', icon: <MoreHorizontal size={22} /> }];
+  // No "More" tab (1 Dec 2026): users found it crowded and vague. Pages left off the bar are listed by name
+  // under "Other pages" at the bottom of the phone Dashboard and in the avatar menu (see otherPages).
   return tabs.slice(0, 5);
+}
+
+/** Menu pages that are not on the phone bar, in menu groups. Shown by name, never behind a vague "More". */
+export function otherPages(db: DB, me: Employee): Group[] {
+  const tabs = tabsFor(db, me);
+  return navFor(db, me)
+    .map((g) => ({ ...g, items: g.items.filter((it) => !tabs.some((t) => t.to === it.to)) }))
+    .filter((g) => g.items.length);
+}
+
+/** Phone and tablet only: the pages that are not on the bottom bar, as a plain list with names. */
+export function OtherPages({ db, me }: { db: DB; me: Employee }) {
+  const groups = otherPages(db, me);
+  if (!groups.length) return null;
+  return (
+    <section aria-labelledby="other-pages" className="rounded-md border border-line bg-white lg:hidden">
+      <h2 id="other-pages" className="border-b border-line px-4 py-3 text-[15px] font-semibold text-ink">Other pages</h2>
+      <ul className="divide-y divide-line">
+        {groups.flatMap((g) => g.items).map((it) => (
+          <li key={it.to}>
+            <NavLink to={it.to} className="flex min-h-[48px] items-center gap-3 px-4 py-2.5 text-[15px] text-ink hover:bg-canvas">
+              <span className="text-brand-700">{it.icon}</span><span className="flex-1">{it.label}</span>
+              {it.count != null && <span className="min-w-[22px] rounded-full bg-gold-400 px-1.5 text-center font-mono text-[13px] font-semibold leading-[22px] text-brand-900">{it.count}<span className="sr-only"> waiting</span></span>}
+              <ChevronRight size={16} className="text-ink-mute" aria-hidden />
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 const initials = (name: string) => name.split(' ').filter((w) => /^[A-Z][a-z]/.test(w)).map((w) => w[0]).slice(0, 2).join('');
@@ -121,13 +150,13 @@ export function Layout() {
   const { signOut } = useSession();
   const nav = useMemo(() => navFor(db, me), [db, me]);
   const tabs = useMemo(() => tabsFor(db, me), [db, me]);
-  const [open, setOpen] = useState(false);
+  const others = useMemo(() => otherPages(db, me).flatMap((g) => g.items), [db, me]);
   const [menu, setMenu] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const loc = useLocation();
   const go = useNavigate();
   const menuRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { setOpen(false); setMenu(false); window.scrollTo({ top: 0 }); }, [loc.pathname]);
+  useEffect(() => { setMenu(false); window.scrollTo({ top: 0 }); }, [loc.pathname]);
   useEffect(() => {
     const h = (e: MouseEvent) => { if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenu(false); };
     const sc = () => setScrolled(window.scrollY > 4);
@@ -185,32 +214,6 @@ export function Layout() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[70] focus:rounded focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
       {/* desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 bg-brand-900 lg:block">{sidebar}</aside>
-      {/* phones: no side menu. "More" opens this sheet with the pages that are not in the bottom bar. */}
-      {open && (
-        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="More pages">
-          <div className="absolute inset-0 animate-fade-in bg-ink/50" onClick={() => setOpen(false)} />
-          <div className="absolute inset-x-0 bottom-0 max-h-[80vh] animate-sheet-in overflow-y-auto rounded-t-lg bg-white pb-[env(safe-area-inset-bottom)] shadow-pop">
-            <div className="flex items-center justify-between border-b border-line px-4 py-3">
-              <span className="text-[16px] font-semibold">More</span>
-              <button onClick={() => setOpen(false)} aria-label="Close" className="rounded-md p-1.5 text-ink-soft hover:bg-canvas"><X size={20} /></button>
-            </div>
-            {nav.map((g, gi) => {
-              const items = g.items.filter((it) => !tabs.some((t) => t.to === it.to));
-              return items.length ? (
-                <div key={gi} className="px-2 py-2">
-                  {g.title && <div className="px-2 pb-1 text-[13px] font-semibold uppercase tracking-[0.1em] text-ink-mute">{g.title}</div>}
-                  {items.map((it) => (
-                    <NavLink key={it.to} to={it.to} className={({ isActive }) => cx('flex h-12 items-center gap-3 rounded-md px-3 text-[15px]', isActive ? 'bg-brand-50 font-semibold text-brand-800' : 'text-ink hover:bg-canvas')}>
-                      <span className="text-brand-700">{it.icon}</span><span className="flex-1">{it.label}</span>
-                      {it.count != null && <span className="min-w-[20px] rounded-full bg-gold-400 px-1.5 text-center font-mono text-[13px] font-semibold leading-[20px] text-brand-900">{it.count}</span>}
-                    </NavLink>
-                  ))}
-                </div>
-              ) : null;
-            })}
-          </div>
-        </div>
-      )}
       <div className="lg:pl-64">
         <header className={cx('sticky top-0 z-20 flex h-16 items-center gap-3 border-b bg-white/95 px-3 transition-shadow duration-200 sm:px-6', scrolled ? 'border-line shadow-card' : 'border-transparent')}>
           <div className="lg:hidden"><Logo size={28} onDark={false} subtitle="NCDA" /></div>
@@ -228,7 +231,8 @@ export function Layout() {
           <div className="flex-1 sm:hidden" />
           <div ref={menuRef} className="relative">
             <button onClick={() => setMenu((m) => !m)} aria-haspopup="menu" aria-expanded={menu} className="flex items-center gap-2 rounded-md px-2 py-1.5 transition-colors hover:bg-canvas">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-700 text-[14px] font-semibold text-white ring-2 ring-gold-400/70">{initials(me.name)}</span>
+              <span aria-hidden className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-700 text-[14px] font-semibold text-white ring-2 ring-gold-400/70">{initials(me.name)}</span>
+              <span className="sr-only md:hidden">{me.name}, account menu</span>
               <span className="hidden text-left leading-tight md:block">
                 <span className="block text-[14px] font-medium text-ink">{me.name}</span>
                 <span className="block text-[14px] text-ink-mute">{ROLE_LABEL[me.role]}</span>
@@ -241,7 +245,13 @@ export function Layout() {
                 {me.role !== 'office_head' && me.role !== 'employee' && <button role="menuitem" onClick={() => go('/my/targets')} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm transition-colors hover:bg-canvas"><TargetIcon size={15} /> My targets</button>}
                 {me.role !== 'office_head' && <button role="menuitem" onClick={() => go('/my/ipcr')} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm transition-colors hover:bg-canvas"><FileText size={15} /> My IPCR</button>}
                 <button role="menuitem" onClick={() => go('/profile')} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm transition-colors hover:bg-canvas"><User size={15} /> My profile</button>
-                {me.role === 'admin' && <button role="menuitem" onClick={() => go('/admin/periods')} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm transition-colors hover:bg-canvas"><Settings2 size={15} /> Rating rules</button>}
+                {others.length > 0 && (
+                  <div className="border-y border-line py-1 lg:hidden">
+                    <div className="px-3.5 pb-0.5 pt-1.5 text-[13px] font-semibold uppercase tracking-[0.08em] text-ink-mute">Other pages</div>
+                    {others.map((it) => <button key={it.to} role="menuitem" onClick={() => go(it.to)} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm transition-colors hover:bg-canvas [&_svg]:h-[15px] [&_svg]:w-[15px]">{it.icon} <span className="flex-1">{it.label}</span>{it.count != null && <span className="num text-[13px] text-ink-mute">{it.count}</span>}</button>)}
+                  </div>
+                )}
+                {me.role === 'admin' && <button role="menuitem" onClick={() => go('/admin/periods')} className="hidden lg:flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm transition-colors hover:bg-canvas"><Settings2 size={15} /> Rating rules</button>}
                 <button role="menuitem" onClick={() => signOut()} className="flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm text-bad-700 transition-colors hover:bg-bad-50"><LogOut size={15} /> Sign out</button>
               </div>
             )}
@@ -270,9 +280,7 @@ export function Layout() {
               const cls = 'group flex w-full flex-col items-center gap-1 px-0.5 pb-2 pt-2.5';
               return (
                 <li key={t.to}>
-                  {t.to === '#more'
-                    ? <button type="button" className={cls} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>{inner(open)}</button>
-                    : <NavLink to={t.to} end={t.to === '/'} className={cls}>{({ isActive }) => inner(isActive)}</NavLink>}
+                  <NavLink to={t.to} end={t.to === '/'} className={cls}>{({ isActive }) => inner(isActive)}</NavLink>
                 </li>
               );
             })}
