@@ -114,14 +114,14 @@ test.describe('employee', () => {
     await as(page, 'employee', '/log');
     await page.locator('#q').fill('25');
     const before = (await db(page)).logs.length;
-    const save = page.getByRole('button', { name: /Save output/ });
-    await save.click();
-    await page.waitForTimeout(400); // the form has moved on to the next night
-    await save.click(); // a second tap by someone unsure the first one worked
+    await page.getByRole('button', { name: /Save output/ }).click();
+    await page.waitForTimeout(400);
+    // A second tap by someone unsure the first one worked. Depending on the date, the form has moved
+    // to another unlogged night (empty count, Save refuses) or stays on this night as an edit.
+    await page.locator('main form button[type="submit"]').first().click();
     await page.waitForTimeout(300);
     const after = await db(page);
     expect(after.logs.length).toBe(before + 1);
-    await expect(page.locator('#q')).toHaveValue('');
   });
 
   test('Special characters and long text are kept as typed, within the limits', async ({ page }) => {

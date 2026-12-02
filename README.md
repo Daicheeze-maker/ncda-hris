@@ -20,11 +20,11 @@ To sign in, use any sample account listed on the login page. The password for ev
 | Published link | https://daicheeze-maker.github.io/ncda-hris/ (GitHub Pages; every push to `main` rebuilds it through `.github/workflows/deploy.yml`) |
 | Design handoff | Submitted separately as a standalone Word document (GRP35_Design_Handoff.docx); not stored in this repository |
 | Prompts used | [`docs/PROMPT_LOG.md`](docs/PROMPT_LOG.md): every prompt typed to Claude Code while building the prototype, in order |
-| Logo source | [Figma: NCDA HRIS Logo and Icon](https://www.figma.com/design/NkEDVy3AVQp1EHA8zjaIpK) |
+| Logo source | Group logo from GRP35 (Dec 2026), `src/assets/tallyx-logo.webp`; favicon `public/favicon.png`. The first shield mark ([Figma](https://www.figma.com/design/NkEDVy3AVQp1EHA8zjaIpK)) is kept in `public/logo-mark-figma-original.svg` |
 
 ### How AI was used
 - **Claude Code** (Anthropic) wrote and tested the code from the group's research documents, following the master prompt and the group's answers on the open points (see the prompt log).
-- **Figma AI** generated the logo mark as an editable vector; its paths are used unchanged in the app.
+- **Figma AI** generated the first logo mark (a shield). In December 2026 the group replaced it with its own logo.
 - The group decided the scope, answered the open points C1–C9, and reviewed every screen. Requirements trace to the thesis in the table below.
 
 ## Scope: what the research supports

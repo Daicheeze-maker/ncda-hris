@@ -1,22 +1,16 @@
-// NCDA HRIS mark, designed in Figma ("NCDA HRIS Logo and Icon", node 1:2):
-// a green shield (public office) holding three rising bars (output over the semester)
-// and a yellow check that becomes an upward arrow (a rating reviewed and approved).
-// Paths are taken unchanged from the Figma SVG export; only the grey canvas was removed.
+// Tallyx group logo (Dec 2026): three people above rising bars, with a gold check and star.
+// The image has a white background, so it sits in a white circle; on dark panels a gold ring keeps it clear.
+import logoUrl from '../assets/tallyx-logo.webp';
 import { cx } from './ui';
 
-export function LogoMark({ size = 36, animated = false, rim = false, className }: { size?: number; animated?: boolean; rim?: boolean; className?: string }) {
-  // rim: a thin gold edge so the green shield stays visible on the dark green panels
+export function LogoMark({ size = 36, rim = false, className }: { size?: number; animated?: boolean; rim?: boolean; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="40 44 432 432" role="img" aria-label="Tallyx logo" className={className}>
-      <path d="M88 56H424V224C424 331 362 407 256 464C150 407 88 331 88 224V56Z" fill="#185833"
-        stroke={rim ? '#F2C832' : 'none'} strokeWidth={rim ? 12 : 0} strokeLinejoin="round" />
-      <g fill="#D3E8DA">
-        <path d="M144 238H188V322H144V238Z" className={cx(animated && 'logo-bar')} style={animated ? { animationDelay: '120ms' } : undefined} />
-        <path d="M214 198H258V322H214V198Z" className={cx(animated && 'logo-bar')} style={animated ? { animationDelay: '220ms' } : undefined} />
-        <path d="M284 154H328V322H284V154Z" className={cx(animated && 'logo-bar')} style={animated ? { animationDelay: '320ms' } : undefined} />
-      </g>
-      <path d="M160 292L182 270L222 310L330 202L307 179L386 158L365 237L352 224L222 354L160 292Z" fill="#F2C832" className={cx(animated && 'logo-arrow')} />
-    </svg>
+    <span
+      className={cx('inline-block shrink-0 overflow-hidden rounded-full bg-white', rim && 'ring-2 ring-gold-400', className)}
+      style={{ width: size, height: size }}
+    >
+      <img src={logoUrl} alt="Tallyx logo" width={size} height={size} className="h-full w-full scale-[1.2] object-cover" />
+    </span>
   );
 }
 
