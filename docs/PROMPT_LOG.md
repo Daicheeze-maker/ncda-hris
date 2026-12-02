@@ -1,6 +1,6 @@
 # Prompt log
 
-Every prompt the developer typed to Claude Code while building this prototype, in order, copied from the saved session transcripts. Claude's replies and tool output are left out. Session ids are the first 8 characters of the transcript file name. Short replies such as "yes" answer a question Claude asked just before.
+The prompts the developer typed to Claude Code to build this prototype's frontend, in order, copied from the saved session transcripts. Claude's replies and tool output are left out. Session ids are the first 8 characters of the transcript file name. Short replies such as "yes" answer a question Claude asked just before.
 
 ## 1. 2026-11-20 00:20 UTC · session `2e551ec9`
 
@@ -645,129 +645,40 @@ Printed to City HRMO
 ## 8. 2026-11-20 01:23 UTC · session `2e551ec9`
 
 ```text
-idk yet
-```
-
-## 9. 2026-11-20 01:23 UTC · session `2e551ec9`
-
-```text
 Worker logs, leader confirms
 ```
 
-## 10. 2026-11-20 01:24 UTC · session `2e551ec9`
+## 9. 2026-11-20 01:24 UTC · session `2e551ec9`
 
 ```text
 Yes, from IPCRs
 ```
 
-## 11. 2026-11-20 01:24 UTC · session `2e551ec9`
-
-```text
-idk yet ill ask the head
-```
-
-## 12. 2026-11-20 01:26 UTC · session `2e551ec9`
-
-```text
-can you create me a question for the things that I didnt answer cuz idk yet
-```
-
-## 13. 2026-11-20 01:26 UTC · session `2e551ec9`
-
-```text
-and can you create a DFD for the process that the head will understand
-```
-
-## 14. 2026-11-20 01:58 UTC · session `2e551ec9`
-
-```text
-create me a process flow diagram of the system that the head will understand
-```
-
-## 15. 2026-11-20 02:03 UTC · session `2e551ec9`
-
-```text
-wheres the performance evaluation?
-```
-
-## 16. 2026-11-20 02:04 UTC · session `2e551ec9`
-
-```text
-please fix the format, it looks overwhelming
-```
-
-## 17. 2026-11-20 02:07 UTC · session `2e551ec9`
-
-```text
-give me a gform code for this 
-
-
-C6: Retraining after low ratings
-
-1. When an employee gets an Unsatisfactory or Poor rating, who arranges the retraining?
-2. Who keeps the record that the retraining was done: the office head (HR), the line leader, or the City HRMO?
-3. Where is that record kept? Is it in the 201 file, the PIS, or a separate logbook?
-4. After two successive low ratings, what document or notice is prepared, and who prepares it?
-
-C9: Employee list from the PIS
-5. Can the city IT unit export the list of NCDA employees from the PIS, for example as an Excel or CSV file?
-6. If yes, which fields can be included? For example: employee number, name, position, section, status.
-7. If not, may the office encode the 60 employees once into the proposed system?
-8. Who would update the list when an employee is hired, transferred, or separated?
-Details the prototype still guesses at
-9. Adjectival ranges: what average counts as Outstanding, Very Satisfactory, Satisfactory, Unsatisfactory, and Poor?
-10. Pit stops: what are the exact number and names of the pit stops for hogs, and for cattle and carabaos?
-11. Office staff targets: who sets the targets of the finance, HR, and revenue collection staff? Is it the office head?
-12. Plus points: how many points does an added role (driver, trainer) earn, and how are they added to the rating?
-13. Slaughter master’s rating: how is it computed from the team’s ratings? Is it the total, the average, or something else?
-14. OPCR formula: how is each OPCR program rated from the IPCRs, and are the 50/30/20 weights applied to the category averages?
-15. IPCR form: may the group get a blank copy of the office’s IPCR form, so that the printed IPCR matches it?
-Write each answer down with the date and who said it. The thesis can then cite it when Table 10 is updated.
-```
-
-## 18. 2026-11-20 02:16 UTC · session `2e551ec9`
-
-```text
-one sentenve message for the head to answer the gform
-```
-
-## 19. 2026-11-24 08:09 UTC · session `2e551ec9`
-
-```text
-wait didnt u created a system for it? frontend only?
-```
-
-## 20. 2026-11-24 08:09 UTC · session `2e551ec9`
-
-```text
-where is that located? adn which convooo
-```
-
-## 21. 2026-11-27 00:01 UTC · session `2e551ec9`
+## 10. 2026-11-27 00:01 UTC · session `2e551ec9`
 
 ```text
 PLEASE UPDATE/UPGRADE THE LOGO/INTERFACE/ANIMATION
 ```
 
-## 22. 2026-11-27 00:10 UTC · session `2e551ec9`
+## 11. 2026-11-27 00:10 UTC · session `2e551ec9`
 
 ```text
 use CANVA FOR THE ICON and LOGO
 ```
 
-## 23. 2026-11-27 00:13 UTC · session `2e551ec9`
+## 12. 2026-11-27 00:13 UTC · session `2e551ec9`
 
 ```text
 i connected it
 ```
 
-## 24. 2026-11-27 00:14 UTC · session `2e551ec9`
+## 13. 2026-11-27 00:14 UTC · session `2e551ec9`
 
 ```text
 okay then use figma or other for desingning the logo make sure iots connected
 ```
 
-## 25. 2026-11-27 01:30 UTC · session `2e551ec9`
+## 14. 2026-11-27 01:30 UTC · session `2e551ec9`
 
 ```text
 Case Study & UX Laws Evaluation of Your Proposed Application
@@ -808,7 +719,7 @@ Reference Framework
 Cite specific principles from Laws of UX (e.g., Fitts ' Law)
 ```
 
-## 26. 2026-11-27 13:05 UTC · session `433de05e`
+## 15. 2026-11-27 13:05 UTC · session `433de05e`
 
 ```text
 Submission Requirements
